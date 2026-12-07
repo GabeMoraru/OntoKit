@@ -1,5 +1,6 @@
 import os
 import shutil
+import time
 from pathlib import Path
 
 import pytest
@@ -189,6 +190,29 @@ def test_hook_falls_back_to_the_ontokit_command(tmp_path):
     assert run.returncode == 2 and "stepp" in run.stderr
 
 
+CLASH = ("ontology: 0.1\nname: {0}\nstate: current\nelements:\n  po: {{type: {1}, name: PO}}\n")
+
+
+@pytest.mark.parametrize("python_flags", [(), ("-S",)], ids=["module", "command"])
+def test_hook_reports_an_id_that_clashes_with_an_unchanged_sibling(tmp_path, python_flags):
+    import sys
+    for area, kind in (("procurement", "data"), ("freight", "item")):
+        (tmp_path / area).mkdir()
+        (tmp_path / area / "current.onto.yaml").write_text(CLASH.format(area, kind))
+    old = time.time() - 3600
+    os.utime(tmp_path / "freight/current.onto.yaml", (old, old))
+    fake = tmp_path / ".bin" / "ontokit"
+    fake.parent.mkdir()
+    fake.write_text(f'#!/bin/sh\nexec "{sys.executable}" -c "import sys; from ontokit.cli import main; sys.exit(main())" "$@"\n')
+    fake.chmod(0o755)
+    env = {**os.environ, "PATH": str(fake.parent)} if python_flags else None
+    write = {"hook_event_name": "PostToolUse", "cwd": str(tmp_path),
+             "tool_input": {"file_path": str(tmp_path / "procurement/current.onto.yaml")}}
+    for event in (write, {"hook_event_name": "Stop", "cwd": str(tmp_path)}):
+        run = run_hook(event, *python_flags, env=env)
+        assert run.returncode == 2 and run.stderr.count("'po' has type") == 1, run.stderr
+
+
 def test_validate_expands_globs_and_folders_itself(capsys):
     assert main(["validate", str(ROOT / "examples/*/*.onto.yaml")]) == 0
     assert main(["validate", str(ROOT / "examples")]) == 0
@@ -235,6 +259,10 @@ def test_viewer_shows_a_folder_read_only(tmp_path):
     with pytest.raises(urllib.error.HTTPError) as e:
         urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8791/api", b"{}", method="PUT"))
     assert e.value.code == 405
+
+    (tmp_path / "store/support-triage/current.onto.yaml").write_text(CLASH.format("x", "data").replace("po:", "customer:"))
+    data = json.load(urllib.request.urlopen("http://127.0.0.1:8791/api"))
+    assert "'customer' has type actor" in data["unreadable"]  # the cause, not the link errors it would make
 
 
 def test_skill_names_match_folders():

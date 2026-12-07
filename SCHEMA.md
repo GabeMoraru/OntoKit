@@ -1,6 +1,6 @@
 # OntoKit Format (v0.1)
 
-> Source of truth for the format. [`schema.json`](schema.json) must stay in step with this file. [`examples/`](examples/) holds two current and future pairs.
+> Source of truth for the format. [`schema.json`](schema.json) must stay in step with this file. [`examples/`](examples/) holds two current and future pairs for one online store.
 
 ## File shape
 
@@ -58,6 +58,8 @@ links:
 **Required fields:** `ontology`, `name`, `state` and `elements`. Each element needs `type` and `name`. Each link needs `from`, `to` and `type`. Notes (rules, assumptions and open questions) need `text`, and goals need `text`; both can also have `source`. Everything else is optional, including `updated`, which tools don't rely on because git keeps the history.
 
 **Files** use the `.onto.yaml` extension. **Scope:** one file covers one process area, such as purchase-to-pay or support, in one state. It can hold several related processes as `kind: process` steps, so shared actors and systems are written once. Keep a file small enough for an LLM to read and edit in one pass: one process area is typically 50 to 100 elements and 10,000 to 15,000 tokens.
+
+**Several areas** of one organization get one file each, such as `procurement/current.onto.yaml` and `inbound-freight/current.onto.yaml`. Files of the same state in one folder share ids: an id means the same thing in all of them. A file repeats each shared actor, system, data or item it uses, with the same id, type and name, and the area that owns it holds its full description. A handoff between areas is a shared item or data, such as a purchase order that one area `produces` and the next `consumes`. Each file still defines every id it refers to, so it stands alone. `ontokit validate <folder>` reports a shared id with different types as an error and different names as a warning, and `ontokit view <folder>` shows one state's files as one read-only map.
 
 ## Fields on elements
 

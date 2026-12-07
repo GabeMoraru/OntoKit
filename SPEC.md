@@ -11,7 +11,7 @@ AI and automation projects get built on top of existing processes, systems and d
 Four layers. Each one only depends on the layers above it, and anyone can replace the tools with their own.
 
 1. **Format.** A plain-text YAML file (`*.onto.yaml`) that an LLM can write from a conversation and that people can read and review. See [SCHEMA.md](SCHEMA.md) and [schema.json](schema.json).
-2. **CLI.** A small Python package, `ontokit`, with `validate`, `diff` and `view`.
+2. **CLI.** A small Python package, `ontokit`, with `validate`, `diff` and `view`. Each works on a file; `validate` and `view` also work on a folder of related files.
 3. **Skills and plugin.** Agent skills that build and maintain files with a person, packaged as a Claude Code plugin. The skills use the open [Agent Skills](https://agentskills.io) format, so other agents can use them too.
 4. **Viewer.** `ontokit view` serves a local page that draws the map and saves edits back to the same file. Nothing is hosted.
 
@@ -25,7 +25,7 @@ skills/ontokit/           core skill; references/ holds copies of SCHEMA.md and 
 skills/ontokit-<action>/  ingest, interview, review, future, report
 scripts/check_onto.py     the hook's script: validates .onto.yaml files after edits and at the end of each turn
 SCHEMA.md, schema.json    the format: its guide and its JSON Schema
-examples/                 two current and future pairs
+examples/                 two current and future pairs, for two areas of one online store
 docs/                     the README's screenshot
 src/ontokit/              the CLI package and the viewer
 tests/                    pytest suite
@@ -37,6 +37,7 @@ tests/                    pytest suite
 - **Actions** run only when a person calls them: `ontokit-ingest` (turn a transcript, notes or an SOP into the map), `ontokit-interview` (ask about gaps), `ontokit-review` (confirm assumed facts), `ontokit-future` (start a future file from the current one) and `ontokit-report` (summarize pain points, opportunities and changes). Ingest and interview create the file if there isn't one.
 - **Every write follows one loop:** propose the change, show a short summary, get approval, save, validate, fix.
 - **Facts** go in as `confirmed` by default, with `source` set. With the `review_facts` setting on, they go in as `assumed` until a person confirms them. Either way, guesses and hedged statements get no status, real gaps become `unknown` elements or open questions, a newer source that corrects a fact updates it, and a real disagreement becomes an open question. With review on, a confirmed fact changes only on the person's say.
+- **Files stay as the person set them up.** Skills never split, merge, move or rename maps on their own. New facts go into the file for their area, and a new file is made only when the person asks to map a new area. Past about 150 elements a skill suggests splitting by process area once, and splits only with the person's OK, one file per area they name.
 - **History** lives in git and in `source` fields, not in the file. Skills don't bump `updated`, because it conflicts on every parallel edit.
 - **Personal details** of patients, customers or other individuals never go into a map, and names of staff appear only as roles.
 
@@ -60,6 +61,7 @@ tests/                    pytest suite
 | Uncertainty | `status` and `source` on elements and links, and `source` on notes and goals; a missing status means assumed. Skills mark stated facts `confirmed` unless the person turns `review_facts` on, and then only a person confirms. Top-level `assumptions` and `open_questions` point at the elements they concern. | LLM-written maps have gaps. Guesses must never look like facts, and the next session must see what's unfinished. Most people want a clean map, so reviewing every fact is opt-in, for team and stakeholder work. |
 | Automation | Systems (including `kind: ai-agent`) can `perform` steps | The format exists to plan AI and automation, so future states need non-human performers. |
 | File scope | One file per process area per state; future files record `based_on` with a content hash | A process area is about 10,000 to 15,000 tokens, which an LLM can read and edit in one pass; a whole business is not. A hash catches any change to the current file, even on the same day, and doesn't conflict in merges. It ignores `status`, so confirming facts in the current file doesn't make its future files look stale. |
+| Several areas | Files of the same state in one folder share ids, as current and future files do. Each file repeats the shared elements it uses, so it stands alone. `validate` on a folder checks that a shared id has one type (error) and one name (warning); `view` on a folder combines one state's files into a read-only map, taking each shared element from the file that describes it most fully. | Areas share actors, systems, data and items, which are about half of every map. Shared ids keep those from drifting and make handoffs visible, with no new syntax, no resolver and no edits that span files. Skills, not the format, stop splitting at process areas, because agents left free to reorganize keep making files smaller. |
 | Settings | Two plugin `userConfig` options: `ingest_mode`, `propose` (default) or `apply`, and `review_facts`, `off` (default) or `on`. A single run can override either, and agents without `userConfig` use the defaults. No settings file of our own. | `userConfig` is Claude Code's built-in way to ask for and store plugin settings. Files are found by their extension, so nothing per project is needed. |
 | Commands | Skills only, no `commands/` folder | Claude Code has merged commands into skills. |
 | Other agents | Three manifests over one `skills/` folder: `.claude-plugin/` for Claude Code, a root `plugin.json` in the [Agent Plugins](https://agent-plugins.org) format for Codex, GitHub Copilot, VS Code, Kiro and Cursor (now Grok Build), and `gemini-extension.json` for Gemini CLI. Copilot CLI and Codex install through `.claude-plugin/marketplace.json`, which they read too. Any other agent installs the skills with `npx skills add`. The validation hook is Claude Code only, so it is written inside `.claude-plugin/plugin.json` and there is no `hooks/hooks.json`; elsewhere the write loop runs `ontokit validate`. A test keeps the manifest versions equal to the package version. | Each agent installs from the same repo with its own command, and the skills stay in one place. Hooks have no portable format, so they aren't worth one file per agent. Gemini CLI and Codex both load `hooks/hooks.json` from a plugin, and Gemini warns about Claude Code's event names at every start. |
@@ -75,7 +77,7 @@ tests/                    pytest suite
 
 ## Status
 
-Complete at 1.0.0. No new features are planned. Live data connections, running processes and permissions are out of scope.
+Complete at 1.1.0, which added folders of related files. No other features are planned. Live data connections, running processes and permissions are out of scope.
 
 ## Deferred
 
@@ -84,7 +86,7 @@ Left out of the format for now. Add one only when real use shows it's needed.
 | Item | Why it's deferred |
 |---|---|
 | Actions (named operations that change elements) | They make the format executable rather than descriptive. That belongs to a platform, not a planning map. |
-| Multi-file imports and references across files | They need a resolver, which adds a lot of complexity. One file per process area covers most use. |
+| Imports and `file:id` references across files | They need a resolver, and validate, diff, saves and `based_on` hashes would all span files. Shared ids cover the need. |
 | Numeric confidence scores | LLMs produce arbitrary numbers. `status` is more honest. |
 | Cost and benefit estimates | They belong in a business case. `goals` hold the targets. |
 | BPMN gateways and event subtypes | `kind: decision` plus `condition` on `next` links covers real cases. |

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from ontokit.cli import main
-from ontokit.core import check, compare, content_hash, load, validate
+from ontokit.core import check, combine, compare, content_hash, load, shared, validate
 
 ROOT = Path(__file__).parents[1]
 EXAMPLES = sorted(ROOT.glob("examples/*/*.onto.yaml"))
@@ -192,7 +192,49 @@ def test_hook_falls_back_to_the_ontokit_command(tmp_path):
 def test_validate_expands_globs_and_folders_itself(capsys):
     assert main(["validate", str(ROOT / "examples/*/*.onto.yaml")]) == 0
     assert main(["validate", str(ROOT / "examples")]) == 0
-    assert capsys.readouterr().out.count(": ok") == 2 * len(EXAMPLES)
+    out = capsys.readouterr().out
+    assert out.count(".onto.yaml: ok") == 2 * len(EXAMPLES) and out.count("shared ids: ok\n") == 2
+
+
+def test_sibling_files_share_ids(tmp_path, capsys):
+    buyer = {"type": "actor", "name": "Buyer"}
+    procurement = doc({"buyer": buyer, "po": {"type": "item", "name": "Purchase order"},
+                       "order": {"type": "step", "name": "Place order"}},
+                      [{"from": "buyer", "to": "order", "type": "performs"}, {"from": "order", "to": "po", "type": "produces"}],
+                      name="Procurement")
+    freight = doc({"po": {"type": "item", "name": "PO", "description": "What the dock receives against"},
+                   "receive": {"type": "step", "name": "Receive goods"}},
+                  [{"from": "receive", "to": "po", "type": "consumes"}], name="Inbound freight")
+    future = doc({"po": {"type": "data", "name": "PO"}}, state="future")
+    errors, warnings = shared({"a": procurement, "b": freight, "c": future})
+    assert errors == [] and warnings == ["'po' is called 'Purchase order' in a but 'PO' in b"]  # other states are separate
+
+    both = combine({"a": procurement, "b": freight}, "ops", "current")
+    assert check(both) == [] and both["elements"]["po"]["description"]  # the fullest copy wins
+    assert both["elements"]["po"]["properties"]["file"] == "a, b" and len(both["links"]) == 3
+
+    from ruamel.yaml import YAML
+    for name, d in (("procurement", procurement), ("freight", dict(freight, elements={**freight["elements"], "buyer": {"type": "system", "name": "Buyer"}}))):
+        (tmp_path / name).mkdir()
+        YAML().dump(d, tmp_path / name / "current.onto.yaml")
+    assert main(["validate", str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert "shared ids: FAIL" in out and "'buyer' has type system in" in out
+
+
+def test_viewer_shows_a_folder_read_only(tmp_path):
+    import json, threading, time, urllib.request, urllib.error
+    from ontokit.viewer import serve
+
+    shutil.copytree(ROOT / "examples", tmp_path / "store")
+    threading.Thread(target=serve, args=(tmp_path / "store", 8791, False), daemon=True).start()
+    time.sleep(0.5)
+    data = json.load(urllib.request.urlopen("http://127.0.0.1:8791/api"))
+    assert data["readonly"] and data["errors"] == [] and data["doc"]["state"] == "current"
+    assert data["doc"]["elements"]["customer"]["properties"]["file"] == "order-fulfillment/current.onto.yaml, support-triage/current.onto.yaml"
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8791/api", b"{}", method="PUT"))
+    assert e.value.code == 405
 
 
 def test_skill_names_match_folders():

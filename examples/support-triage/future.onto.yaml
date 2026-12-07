@@ -6,7 +6,7 @@ state: future
 description: An AI agent triages every ticket as it arrives and drafts answers that a support agent reviews.
 author: Example
 updated: 2026-12-06
-based_on: { file: current.onto.yaml, hash: ca724bee2cf4 }
+based_on: { file: current.onto.yaml, hash: cdabf71a1314 }
 
 goals:
   - text: Answer customers faster
@@ -82,7 +82,7 @@ elements:
 
   email:
     type: system
-    name: Support email
+    name: Email
     kind: channel
     status: confirmed
   help-desk:

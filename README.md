@@ -70,7 +70,7 @@ In Claude Code, both are plugin settings under `/config`, and the plugin needs C
 
 The skills run `ontokit validate` after each change. In Claude Code, the plugin also checks every edit automatically, using `python3`; where that command isn't on the PATH, as on some Windows setups, the skills' own check still runs.
 
-Keep one map per process area, such as purchase-to-pay or support. Give each map one owner who merges others' changes, and run `ontokit-review` after a merge, because two branches can merge cleanly in git and still contradict each other.
+Keep one map per process area, such as purchase-to-pay or support. Maps in one folder share ids, so the buyer or the ERP is the same element in procurement and inbound freight, and the skills never split or reorganize maps unless you ask. Give each map one owner who merges others' changes, and run `ontokit-review` after a merge, because two branches can merge cleanly in git and still contradict each other.
 
 **Sensitive sources.** Skills keep personal details of patients, customers and staff out of maps, but the transcripts you ingest still contain them. Keep those source files out of shared repositories, and check that your agreement with your AI provider covers the data before you ingest it.
 
@@ -80,6 +80,7 @@ Keep one map per process area, such as purchase-to-pay or support. Give each map
 ontokit validate "maps/*.onto.yaml"
 ontokit diff current.onto.yaml future.onto.yaml
 ontokit view current.onto.yaml
+ontokit view maps/
 ```
 
 To try the viewer without writing a map, download an example and open it:
@@ -89,7 +90,7 @@ curl -LO https://raw.githubusercontent.com/GabeMoraru/ontokit/main/examples/supp
 ontokit view current.onto.yaml
 ```
 
-`validate` expands patterns like `*.onto.yaml` itself, so they work in PowerShell too.
+`validate` expands patterns like `*.onto.yaml` itself, so they work in PowerShell too. Given a folder or several files, it also checks that an id the maps share has the same type and name in each. `view` on a folder shows all its current maps as one read-only map (`--state future` for the future ones), so you can follow a handoff from one area to the next.
 
 `view` opens a local page that draws the map as a left-to-right flow. The key filters by type and status and highlights pain points, the Review tab lists every unconfirmed fact with a Confirm button, and Edit mode adds, links and deletes elements, with undo for every change. A future file marks what it adds and changes against its `based_on` file, and a second `view` takes the next free port, so the current and future maps can be open side by side. Saving changes only the edited lines of the same file, keeps its comments, and keeps node positions in `<name>.layout.yaml` next to it. If the file changes on disk, for example because Claude edited it, the page reloads it, and it refuses to save over those changes.
 
@@ -97,7 +98,7 @@ ontokit view current.onto.yaml
 
 - [SCHEMA.md](https://github.com/GabeMoraru/ontokit/blob/main/SCHEMA.md): the format, element and link types, conventions and rules
 - [schema.json](https://github.com/GabeMoraru/ontokit/blob/main/schema.json): JSON Schema for validation and editor autocomplete
-- [examples/](https://github.com/GabeMoraru/ontokit/blob/main/examples): current and future pairs for order fulfillment and support triage
+- [examples/](https://github.com/GabeMoraru/ontokit/blob/main/examples): current and future pairs for one online store's order fulfillment and support triage
 - [SPEC.md](https://github.com/GabeMoraru/ontokit/blob/main/SPEC.md): design and decisions
 
 ## Development

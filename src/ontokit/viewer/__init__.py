@@ -1,4 +1,4 @@
-"""Local viewer and editor: `ontokit view file.onto.yaml`.
+"""Local viewer and editor: `ontokit view file.onto.yaml`, or `ontokit view folder` for a read-only combined map.
 
 Serves one page on 127.0.0.1. Saving changes only what was edited in the YAML
 file, keeping its comments and layout, and keeps node positions in a separate
@@ -16,7 +16,7 @@ from pathlib import Path
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from ..core import ENDPOINTS, changes, check, load
+from ..core import ENDPOINTS, changes, check, combine, load
 
 HERE = Path(__file__).parent
 RULES = {t: [sorted(a) if a else None, sorted(b) if b else None] for t, (a, b) in ENDPOINTS.items()}
@@ -156,11 +156,36 @@ def unreadable(path):
         return str(e)
 
 
-def serve(file, port=8765, open_browser=True):
+def map_files(folder):
+    return sorted(p for p in folder.glob("**/*.onto.yaml") if not any(part.startswith(".") for part in p.relative_to(folder).parts))
+
+
+def folder_map(folder, state):
+    """The read-only combined map of a folder's files in one state, for the page."""
+    docs = {}
+    for p in map_files(folder):
+        name = p.relative_to(folder).as_posix()
+        problem = unreadable(p) or (check(load(p)) and "it has errors; run ontokit validate on it")
+        if problem:
+            return {"file": name, "mtime": folder_mtime(folder), "unreadable": problem}
+        doc = load(p)
+        if doc["state"] == state:
+            docs[name] = doc
+    doc = combine(docs, folder.name, state)
+    return {"file": f"{folder.name}/, {len(docs)} {state} files", "doc": doc, "layout": {}, "errors": check(doc),
+            "mtime": folder_mtime(folder), "rules": RULES, "changes": None, "readonly": True}
+
+
+def folder_mtime(folder):
+    return ",".join(f"{p.name}:{mtime_of(p)}" for p in map_files(folder))
+
+
+def serve(file, port=8765, open_browser=True, state="current"):
     path = Path(file).resolve()
     if not path.exists():
         print(f"not found: {path}")
         return 1
+    folder = path.is_dir()
 
     class Handler(BaseHTTPRequestHandler):
         def send(self, code, body, kind="application/json"):
@@ -186,7 +211,9 @@ def serve(file, port=8765, open_browser=True):
                 name, kind = STATIC[self.path]
                 return self.send(200, (HERE / name).read_bytes(), kind)
             if self.path == "/api/mtime":
-                return self.send(200, {"mtime": mtime_of(path)})
+                return self.send(200, {"mtime": folder_mtime(path) if folder else mtime_of(path)})
+            if self.path == "/api" and folder:
+                return self.send(200, folder_map(path, state))
             if self.path == "/api":
                 mtime = mtime_of(path)
                 problem = unreadable(path)
@@ -208,6 +235,8 @@ def serve(file, port=8765, open_browser=True):
                 return
             if self.path != "/api":
                 return self.send(404, {"error": "not found"})
+            if folder:
+                return self.send(405, {"errors": ["a combined map is read-only; view one file to edit it"]})
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             if body["mtime"] != mtime_of(path):
                 return self.send(409, {"errors": [f"{path.name} changed on disk since you loaded it"]})
@@ -237,7 +266,7 @@ def serve(file, port=8765, open_browser=True):
         print(f"ports up to {port} are in use; choose one with --port")
         return 1
     url = f"http://127.0.0.1:{port}/"
-    print(f"Viewing {path.name} at {url} (Ctrl+C to stop)")
+    print(f"Viewing {path.name}{f'/, {state} files combined, read-only,' if folder else ''} at {url} (Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)
     try:

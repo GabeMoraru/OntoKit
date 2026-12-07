@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+uv.lock
+
+# Test and tool caches
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Local agent files and secrets
+.claude/
+.agents/
+skills-lock.json
+.env
+
+# Node positions the viewer saves next to a map; the examples open with the automatic layout
+examples/**/*.layout.yaml

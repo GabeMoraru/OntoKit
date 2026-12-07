@@ -1,0 +1,41 @@
+[project]
+name = "ontokit"
+dynamic = ["version"]
+description = "A plain-text format and tools for mapping business processes before automating them."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Gabe Moraru" }]
+keywords = ["process-mapping", "business-process", "ontology", "yaml", "agent-skills"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Office/Business",
+]
+requires-python = ">=3.10"
+dependencies = ["jsonschema>=3.2", "ruamel.yaml>=0.18"]
+
+[project.urls]
+Homepage = "https://github.com/GabeMoraru/ontokit"
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+ontokit = "ontokit.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/ontokit/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/schema.json"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ontokit"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schema.json" = "ontokit/schema.json"

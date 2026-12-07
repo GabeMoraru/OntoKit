@@ -1,0 +1,43 @@
+{
+  "name": "ontokit",
+  "displayName": "OntoKit",
+  "version": "1.0.0",
+  "description": "Map business processes as .onto.yaml files: ingest documents, interview people, review assumptions, plan the future state and report.",
+  "author": { "name": "Gabe Moraru", "url": "https://github.com/GabeMoraru" },
+  "repository": "https://github.com/GabeMoraru/ontokit",
+  "license": "MIT",
+  "keywords": ["ontology", "process-mapping", "automation", "ai-planning"],
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/check_onto.py\"" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/check_onto.py\"" }
+        ]
+      }
+    ]
+  },
+  "userConfig": {
+    "ingest_mode": {
+      "type": "string",
+      "title": "Ingest mode",
+      "description": "propose: show changes and wait for approval before writing. apply: write first, then show what changed.",
+      "options": ["propose", "apply"],
+      "default": "propose"
+    },
+    "review_facts": {
+      "type": "string",
+      "title": "Review facts",
+      "description": "off: facts that the person or a source states are written as confirmed. on: new facts stay assumed until someone confirms them, for work with a team or stakeholders.",
+      "options": ["off", "on"],
+      "default": "off"
+    }
+  }
+}

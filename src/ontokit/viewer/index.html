@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OntoKit viewer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%2312375a'/><path d='M3 8h6.5' stroke='%23f8ca65' stroke-width='3'/><path d='M9 4.5 13.5 8 9 11.5Z' fill='%23f8ca65'/></svg>">
+<style>
+  :root {
+    --paper: #f3f8f4; --surface: #fcfefc; --sunk: #e9f0eb; --rule: #c8d3d4; --rule-soft: #dde6e3;
+    --ink: #1c2735; --ink-2: #545f6c; --ink-3: #6b7682;
+    --sheet: #12375a; --sheet-2: #1d4a73; --on-sheet: #f1f6fb; --on-sheet-2: #b9cce0;
+    --road: #f8ca65; --casing: #865725;
+    --pain: #c83122; --opp: #137738; --q: #2063b0;
+    --focus: #2063b0;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --fast: 140ms; --med: 220ms; --slow: 380ms;
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink); background: var(--paper);
+    accent-color: var(--sheet); caret-color: var(--sheet);
+    scrollbar-color: var(--rule) transparent;
+  }
+  * { box-sizing: border-box; }
+  ::selection { background: #f8ca6599; color: var(--ink); }
+  body { margin: 0; height: 100vh; display: grid; grid-template: auto auto 1fr / 1fr 360px; overflow: hidden; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+  svg.i { transition: transform var(--slow) var(--ease); width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Band */
+  .band { grid-column: 1 / 3; position: relative; z-index: 2; display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; height: 52px; background: var(--sheet); color: var(--on-sheet); }
+  .title { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; }
+  .title h1 { margin: 0; font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .state { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--road); color: var(--ink); }
+  .state.current { background: var(--on-sheet); }
+  .state:empty { display: none; }
+  .file { font-size: 12px; color: var(--on-sheet-2); white-space: nowrap; }
+  .tabs { position: relative; display: flex; height: 100%; margin-left: 8px; }
+  .tab { position: relative; border: 0; background: none; color: var(--on-sheet-2); padding: 0 14px; cursor: pointer; font-weight: 600; transition: color var(--fast) var(--ease); }
+  .tab:hover, .tab[aria-selected="true"] { color: var(--on-sheet); }
+  .tab .count { margin-left: 6px; font-size: 11px; padding: 0 6px; border-radius: 99px; background: var(--sheet-2); transition: background var(--med) var(--ease); }
+  .tab .count.hot { background: var(--road); color: var(--ink); }
+  .tab-ink { position: absolute; bottom: 0; left: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--road); transition: transform var(--slow) var(--ease), width var(--slow) var(--ease); }
+  .spacer { flex: 1; }
+  .search { position: relative; display: flex; align-items: center; }
+  .search svg { position: absolute; left: 9px; color: var(--on-sheet-2); pointer-events: none; }
+  .search input { width: 220px; height: 32px; padding: 0 30px 0 32px; border-radius: 8px; border: 1px solid transparent; background: var(--sheet-2); color: var(--on-sheet); transition: width var(--med) var(--ease), background var(--fast), border-color var(--fast); caret-color: var(--road); }
+  .search input::placeholder { color: var(--on-sheet-2); }
+  .search input:focus { outline: none; width: 280px; background: var(--surface); color: var(--ink); border-color: var(--road); caret-color: var(--sheet); }
+  .search input:focus + kbd { opacity: 0; }
+  .search kbd { position: absolute; right: 8px; font: 11px/16px inherit; padding: 0 5px; border-radius: 4px; border: 1px solid var(--on-sheet-2); color: var(--on-sheet-2); transition: opacity var(--fast); }
+  .seg { position: relative; display: flex; padding: 3px; border-radius: 9px; background: var(--sheet-2); }
+  .seg button { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 0; background: transparent; color: var(--on-sheet-2); border-radius: 6px; cursor: pointer; font-weight: 600; transition: color var(--med) var(--ease), background-color var(--med) var(--ease), box-shadow var(--med) var(--ease); }
+  .seg button:hover { color: var(--on-sheet); }
+  .seg button[aria-pressed="true"] { color: var(--ink); background: var(--on-sheet); box-shadow: 0 1px 2px #0b223940; }
+  .save { display: flex; align-items: center; gap: 8px; }
+  #save { min-width: 86px; }
+  .dirty { font-size: 12px; color: var(--on-sheet-2); display: flex; align-items: center; gap: 6px; opacity: 0; transform: translateX(6px); transition: opacity var(--med) var(--ease), transform var(--med) var(--ease); }
+  .dirty::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--road); }
+  .dirty.on { opacity: 1; transform: none; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); font-weight: 600; cursor: pointer; white-space: nowrap; transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast), transform var(--fast) var(--ease), opacity var(--med); }
+  .btn:hover { background: var(--sunk); }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+  .btn.primary { background: var(--road); border-color: var(--road); color: var(--ink); }
+  .btn.primary:hover:not(:disabled) { background: #f4bb3f; }
+  .band .btn:disabled { background: var(--sheet-2); border-color: var(--sheet-2); color: var(--on-sheet-2); opacity: 1; }
+  .btn.small { height: 26px; padding: 0 9px; font-size: 12px; border-radius: 6px; }
+  .btn.ghost { border-color: transparent; background: none; }
+  .btn.ghost:hover { background: var(--sunk); }
+  .btn.icon { width: 32px; padding: 0; }
+  .btn.busy { pointer-events: none; }
+  .btn.busy svg { animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Map key */
+  .key { grid-column: 1 / 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--rule); background: var(--surface); overflow-x: auto; transition: margin-top var(--slow) var(--ease), opacity var(--med) var(--ease); scrollbar-width: none; }
+  .key.away { margin-top: calc(-1 * var(--key-h, 46px)); opacity: 0; pointer-events: none; }
+  .key .group { display: flex; gap: 4px; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--rule-soft); }
+  .key .group:last-of-type { border-right: 0; }
+  .key .group:empty { display: none; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px 0 7px; border-radius: 7px; border: 1px solid var(--rule-soft); background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background-color var(--med) var(--ease), border-color var(--med) var(--ease), color var(--med) var(--ease), opacity var(--med) var(--ease), transform var(--fast) var(--ease); }
+  .chip:hover { border-color: var(--rule); background: var(--sunk); }
+  .chip:active { transform: scale(0.96); }
+  .chip .n { color: var(--ink-3); font-weight: 500; }
+  .chip[aria-pressed="false"] { color: var(--ink-3); background: transparent; border-style: dashed; }
+  .chip[aria-pressed="false"] svg { opacity: 0.35; }
+  .chip.note[aria-pressed="true"] { background: var(--tone); border-color: var(--tone); color: #fff; }
+  .chip.note[aria-pressed="true"] .n { color: #ffffffcc; }
+  .chip.note { --tone: var(--q); }
+  .chip.note svg { color: var(--tone); transition: color var(--fast); }
+  .chip.note[aria-pressed="true"] svg { color: #fff; }
+  .chip svg { transition: opacity var(--med) var(--ease); }
+  .key .reset { margin-left: auto; display: none; }
+  .key .reset.on { display: inline-flex; animation: swap var(--med) var(--ease); }
+
+  /* Work area */
+  main { grid-column: 1 / 2; position: relative; min-height: 0; }
+  .view { position: absolute; inset: 0; transition: opacity var(--med) var(--ease), transform var(--med) var(--ease), filter var(--med) var(--ease); }
+  .view[hidden] { display: block; opacity: 0; transform: scale(0.99); filter: blur(2px); pointer-events: none; }
+  #graph { position: absolute; inset: 0; opacity: 0; transition: opacity var(--slow) var(--ease); }
+  #graph.ready { opacity: 1; }
+  /* Bands: a light ground under each row of supporting elements, lettered like a map region */
+  #bands { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity var(--slow) var(--ease); }
+  #mapView:has(#graph.ready) #bands { opacity: 1; }
+  #bands .plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .ground { position: absolute; border-radius: 12px; background: color-mix(in srgb, var(--t) 42%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 10%, transparent); transition: opacity var(--med) var(--ease); }
+  .plane.anim .ground { transition: left var(--move) cubic-bezier(0.25, 1, 0.5, 1), top var(--move) cubic-bezier(0.25, 1, 0.5, 1), width var(--move) cubic-bezier(0.25, 1, 0.5, 1), height var(--move) cubic-bezier(0.25, 1, 0.5, 1), opacity var(--med) var(--ease); }
+  .ground.off { opacity: 0; }
+  .ground b { position: absolute; transform: translateY(-50%); font: 700 12px / 1 system-ui, -apple-system, sans-serif; letter-spacing: 0.14em; white-space: nowrap; color: color-mix(in srgb, var(--c) 80%, #1c2735); }
+  .ground.tb b { transform: translateX(-50%); }
+  .float { position: absolute; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 6px 20px -8px #12375a40, 0 1px 2px #12375a14; }
+  .zoom { right: 12px; bottom: 12px; }
+  .tools { left: 12px; bottom: 12px; transition: transform var(--slow) var(--ease), opacity var(--med) var(--ease); }
+  .tools[hidden] { display: flex; transform: translateY(16px); opacity: 0; pointer-events: none; }
+  .tools .sep { width: 1px; align-self: stretch; margin: 4px 2px; background: var(--rule-soft); }
+  .hint { position: absolute; left: 50%; top: 12px; padding: 6px 12px; border-radius: 8px; background: var(--sheet); color: var(--on-sheet); font-size: 12px; font-weight: 600; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; transition: opacity var(--med) var(--ease), transform var(--med) var(--ease); }
+  .hint.on { opacity: 1; transform: translate(-50%, 0); }
+  .empty-map { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--ink-2); pointer-events: none; transition: opacity var(--med) var(--ease); }
+  .empty-map[hidden] { display: grid; opacity: 0; }
+
+  /* Popover */
+  .pop { position: fixed; z-index: 20; min-width: 240px; padding: 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 12px 32px -12px #12375a55, 0 2px 4px #12375a14; transform-origin: var(--origin, bottom left); animation: pop-in var(--med) var(--ease); }
+  .pop.out { animation: pop-out var(--fast) ease-in forwards; }
+  @keyframes pop-in { from { opacity: 0; transform: scale(0.94) translateY(4px); } }
+  @keyframes pop-out { to { opacity: 0; transform: scale(0.96); } }
+  .pop h3 { margin: 0 0 8px; font-size: 12px; color: var(--ink-2); }
+  .pop .row { display: flex; gap: 6px; margin-top: 8px; }
+  .typegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .typegrid button { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; border: 1px solid transparent; background: none; cursor: pointer; text-align: left; font-size: 13px; transition: background var(--fast), border-color var(--fast); }
+  .typegrid button:hover { background: var(--sunk); }
+  .typegrid button[aria-pressed="true"] { border-color: var(--sheet); background: var(--sunk); }
+  .linklist { display: grid; gap: 2px; }
+  .linklist button { display: flex; justify-content: space-between; gap: 12px; padding: 6px 8px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; transition: background var(--fast); }
+  .linklist button:hover { background: var(--sunk); }
+  .linklist small { color: var(--ink-3); }
+
+  /* Inspector */
+  aside { grid-row: 2 / 4; grid-column: 2; min-height: 0; overflow-y: auto; overflow-x: hidden; border-left: 1px solid var(--rule); background: var(--surface); transition: opacity var(--med) var(--ease), border-color var(--med) var(--ease); }
+  body { transition: grid-template-columns var(--slow) var(--ease), grid-template-rows var(--slow) var(--ease); }
+  body.panel-off { grid-template-columns: 1fr 0px; }
+  body.panel-off aside { opacity: 0; border-color: transparent; }
+  @media (min-width: 901px) { .pane { min-width: 360px; } }
+  .band :focus-visible { outline-color: var(--road); }
+  .band .panel-toggle { border-color: transparent; background: transparent; color: var(--on-sheet-2); }
+  .band .panel-toggle:hover { background: var(--sheet-2); color: var(--on-sheet); }
+  .panel-toggle .col { fill: currentColor; stroke: none; opacity: 0.55; transition: opacity var(--med) var(--ease); }
+  body.panel-off .panel-toggle .col { opacity: 0; }
+  .pane { padding: 18px 20px 28px; }
+  .pane.swap { animation: swap var(--med) var(--ease); }
+  @keyframes swap { from { opacity: 0; transform: translateY(6px); } }
+  .pane h2 { margin: 2px 0 4px; font-size: 19px; line-height: 1.25; font-weight: 700; text-wrap: balance; }
+  .pane h3 { margin: 22px 0 8px; font-size: 12px; font-weight: 700; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+  .pane h3 .n { font-weight: 500; color: var(--ink-3); }
+  .pane p { margin: 6px 0; }
+  .muted { color: var(--ink-2); }
+  .meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 8px 2px 6px; border-radius: 6px; background: var(--sunk); transition: background var(--med) var(--ease), color var(--med); }
+  .badge.confirmed { background: #d9eedd; color: #14532d; }
+  .badge.unknown { background: #fbe3df; color: #8a2016; }
+  .statusline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
+  .source { font-size: 12px; color: var(--ink-2); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  ul.notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  ul.notes li { display: flex; gap: 8px; align-items: flex-start; }
+  ul.notes li svg { margin-top: 2px; }
+  .refs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .ref { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px 1px 5px; border-radius: 6px; border: 1px solid var(--rule-soft); background: var(--surface); font-size: 12px; cursor: pointer; transition: background var(--fast), border-color var(--fast); }
+  .ref:hover { background: var(--sunk); border-color: var(--rule); }
+  .pair { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-3); }
+  .ref.gone { cursor: default; color: var(--ink-3); text-decoration: line-through; background: none; }
+  .change { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--sheet-2); animation: swap var(--med) var(--ease); }
+  .pane .sub { margin: 10px 0 0; font-size: 12px; color: var(--ink-2); }
+  .links { display: grid; gap: 2px; }
+  .linkrow { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: center; padding: 5px 6px; margin: 0 -6px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; transition: background var(--fast); }
+  .linkrow:hover { background: var(--sunk); }
+  .linkrow .lt { font-size: 12px; color: var(--ink-2); }
+  .linkrow .to { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .linkrow .to span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.props { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.props td { padding: 5px 0; border-top: 1px solid var(--rule-soft); vertical-align: top; }
+  table.props td:first-child { width: 42%; color: var(--ink-2); padding-right: 10px; }
+  .goal { padding: 10px 0; border-top: 1px solid var(--rule-soft); }
+  .goal .nums { display: flex; align-items: baseline; gap: 16px; margin-top: 2px; font-size: 13px; color: var(--ink-2); }
+  .goal .nums b { font-size: 16px; color: var(--ink); }
+  .callout { margin-bottom: 16px; padding: 10px 12px; border-radius: 8px; background: #fbe3df; color: #6e1a12; font-size: 13px; animation: swap var(--med) var(--ease); }
+  .callout ul { margin: 6px 0 0; padding-left: 18px; }
+  .callout .ref { background: #fff8f6; }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 12px; color: var(--ink-2); }
+  .legend span { display: flex; align-items: center; gap: 8px; }
+  .legend svg { flex: none; }
+  .legend .wide { grid-column: 1 / -1; }
+  label.f { display: block; margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .f-input { width: 100%; padding: 6px 9px; border: 1px solid var(--rule); border-radius: 7px; background: var(--surface); transition: border-color var(--fast), box-shadow var(--fast); }
+  .f-input:focus { outline: none; border-color: var(--sheet); box-shadow: 0 0 0 3px #12375a1f; }
+  .f-input:disabled { background: var(--sunk); color: var(--ink-2); }
+  textarea.f-input { min-height: 64px; resize: vertical; }
+
+  /* Review */
+  .review { overflow-y: auto; background: var(--paper); }
+  .review-inner { max-width: 880px; margin: 0 auto; padding: 24px 24px 64px; }
+  .review h2 { margin: 28px 0 4px; font-size: 16px; display: flex; align-items: baseline; gap: 8px; }
+  .review h2:first-child { margin-top: 0; }
+  .review h2 .n { font-size: 13px; color: var(--ink-3); font-weight: 500; }
+  .review .lead { margin: 0 0 12px; color: var(--ink-2); font-size: 13px; }
+  .rows { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); overflow: hidden; }
+  .rwrap { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--slow) var(--ease), opacity var(--med) var(--ease); }
+  .rwrap.gone { grid-template-rows: 0fr; opacity: 0; }
+  .rwrap > div { overflow: hidden; }
+  .rwrap + .rwrap .rrow { border-top: 1px solid var(--rule-soft); }
+  .rrow { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; cursor: pointer; transition: background var(--fast); }
+  .rrow:hover { background: #f6faf7; }
+  .rrow.sel { background: var(--sunk); }
+  .rrow .what { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .rrow .name { font-weight: 600; }
+  .rrow .sub { font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rrow .acts { display: flex; gap: 6px; align-items: center; }
+  .done { padding: 18px; text-align: center; color: var(--ink-2); font-size: 13px; }
+  .noterow { padding: 10px 14px; }
+  .noterow + .noterow { border-top: 1px solid var(--rule-soft); }
+
+  /* Toast and banner */
+  .toasts { position: absolute; left: 50%; bottom: 68px; z-index: 30; display: grid; gap: 8px; justify-items: center; transform: translateX(-50%); pointer-events: none; }
+  .toast { display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 14px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 13px; box-shadow: 0 10px 28px -10px #12375a80; pointer-events: auto; animation: toast-in var(--slow) var(--ease); }
+  .toast.out { animation: toast-out var(--med) ease-in forwards; }
+  .toast .btn { height: 26px; font-size: 12px; background: #ffffff1a; border-color: transparent; color: #fff; }
+  .toast .btn:hover { background: #ffffff33; }
+  .toast .btn.primary { background: var(--road); color: var(--ink); }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+  @keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+  .banner { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: #fff3d1; border-bottom: 1px solid #ecd08a; font-size: 13px; animation: banner-in var(--slow) var(--ease); }
+  @keyframes banner-in { from { opacity: 0; transform: translateY(-8px); } }
+  .banner.out { animation: toast-out var(--med) ease-in forwards; }
+
+  @media (max-width: 900px) {
+    body { grid-template: auto auto 1fr 42vh / minmax(0, 1fr); }
+    .key { flex-wrap: nowrap; }
+    aside { grid-row: 4; grid-column: 1; border-left: 0; border-top: 1px solid var(--rule); }
+    body.panel-off { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr 0px; }
+    .band { grid-column: 1; gap: 8px; }
+    .file, .search kbd { display: none; }
+    .search input, .search input:focus { width: 140px; }
+  }
+  @media (max-width: 640px) {
+    .band { flex-wrap: wrap; height: auto; padding: 8px 8px 0; gap: 6px; }
+    .title { flex: 1 0 100%; }
+    .tabs { height: 40px; }
+    .state, .seg .lbl { display: none; }
+    .tabs { margin-left: 0; }
+    .tab { padding: 0 8px; }
+    .search input { width: 34px; padding-right: 0; }
+    .search input:focus { width: 150px; }
+    #save { min-width: 0; width: 34px; padding: 0; font-size: 0; gap: 0; }
+    .dirty { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* No movement: state changes stay as opacity and colour fades. */
+    body, .plane.anim .ground { transition: none !important; }
+    .view, .tools, .hint, .dirty, .key, .tab-ink, .btn, .chip { transition-property: opacity, color, background-color, border-color !important; transition-duration: var(--med) !important; transition-timing-function: var(--ease) !important; }
+    .view[hidden] { transform: none; filter: none; transition-duration: 0s !important; }
+    .tools[hidden], .dirty { transform: none; }
+    .hint, .hint.on { transform: translateX(-50%); }
+    .pane.swap, .toast, .callout, .banner, .pop, .key .reset.on { animation-name: fade !important; }
+    .toast.out, .pop.out, .banner.out { animation-name: fade-out !important; }
+    .btn.busy svg { animation: none; }
+  }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes fade-out { to { opacity: 0; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 16 16"><path d="M3 8h10"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><circle cx="3.5" cy="12.5" r="1.8"/><circle cx="12.5" cy="3.5" r="1.8"/><path d="M5 11 11 5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 16 16"><path d="M5.5 2.5 2.5 5.5l3 3M2.5 5.5H10a3.5 3.5 0 0 1 0 7H6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 16 16"><rect x="1.5" y="6" width="4" height="4" rx="1"/><rect x="10.5" y="2" width="4" height="4" rx="1"/><rect x="10.5" y="10" width="4" height="4" rx="1"/><path d="M5.5 8h2.5V4h2.5M8 8v4h2.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 16 16"><path d="M10.5 2.5 13.5 5.5 5.5 13.5H2.5V10.5Z"/></symbol>
+  <symbol id="i-save" viewBox="0 0 16 16"><path d="M3 2.5h8l2.5 2.5v8.5h-11V2.5Z"/><path d="M5 2.5V6h5V2.5M5 13.5V9.5h6v4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5"/></symbol>
+  <symbol id="i-pain" viewBox="0 0 16 16"><path d="M8 2 14.5 13.5h-13Z"/><path d="M8 6.5v3M8 11.6v.2"/></symbol>
+  <symbol id="i-opp" viewBox="0 0 16 16"><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2.1 2.1M10.5 10.5l2.1 2.1M12.6 3.4l-2.1 2.1M5.5 10.5l-2.1 2.1"/></symbol>
+  <symbol id="i-q" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.5M8 11.6v.2"/></symbol>
+  <symbol id="i-rule" viewBox="0 0 16 16"><path d="M3 2.5h10v11H3Z"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3"/></symbol>
+  <symbol id="i-goal" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="8" r="3.5"/><circle cx="8" cy="8" r=".6"/></symbol>
+  <symbol id="i-reload" viewBox="0 0 16 16"><path d="M13.5 8A5.5 5.5 0 1 1 11.8 4M13.5 2.5V5.5h-3"/></symbol>
+  <symbol id="i-orient" viewBox="0 0 16 16"><rect x="1.5" y="5.5" width="4" height="5" rx="1"/><rect x="10.5" y="5.5" width="4" height="5" rx="1"/><path d="M5.5 8h5M8.5 6l2 2-2 2"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M10 2.5v11"/><rect class="col" x="10" y="2.5" width="4.5" height="11" rx="1"/></symbol>
+  <symbol id="i-verb" viewBox="0 0 16 16"><path d="M1.5 12.5h13"/><path d="M4.5 9.5 7 3l2.5 6.5M5.4 7.3h3.2"/><path d="M11.5 10.5 14.5 12.5 11.5 14.5"/></symbol>
+  <symbol id="i-diff" viewBox="0 0 16 16"><path d="M5 2.5v6M2 5.5h6M8.5 12.5h5.5"/></symbol>
+<symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+</svg>
+
+<header class="band">
+  <div class="title"><h1 id="name">OntoKit</h1><span class="state" id="state"></span><span class="file" id="file"></span></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="map" aria-selected="true">Map</button>
+    <button class="tab" role="tab" data-tab="review" aria-selected="false">Review<span class="count" id="reviewCount">0</span></button>
+    <span class="tab-ink" id="tabInk"></span>
+  </nav>
+  <div class="spacer"></div>
+  <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Find element" aria-label="Find element" autocomplete="off"><kbd>/</kbd></label>
+  <div class="seg" role="group" aria-label="Mode">
+    <button data-mode="view" aria-pressed="true" title="Look around and confirm facts: nothing moves by accident"><svg class="i"><use href="#i-eye"/></svg><span class="lbl">View</span></button>
+    <button data-mode="edit" aria-pressed="false" title="Add, link, move and edit elements"><svg class="i"><use href="#i-pencil"/></svg><span class="lbl">Edit</span></button>
+  </div>
+  <div class="save"><span class="dirty" id="dirty">Unsaved</span><button class="btn primary" id="save" disabled title="Save (Cmd+S)"><svg class="i"><use href="#i-save"/></svg>Save</button></div>
+  <button class="btn icon panel-toggle" id="panel" aria-controls="side" aria-expanded="true" aria-label="Hide the side panel" title="Hide the side panel (])"><svg class="i"><use href="#i-panel"/></svg></button>
+</header>
+<div class="key" id="key"></div>
+<main>
+  <section class="view" id="mapView">
+    <div id="bands" aria-hidden="true"><div class="plane" id="plane"></div></div>
+    <div id="graph" aria-label="Process map"></div>
+    <div class="empty-map" id="empty" hidden><div><b>This map is empty.</b><br>Switch to Edit and add the first step, or ask your AI agent to map a document.</div></div>
+    <div class="hint" id="hint"></div>
+    <div class="float tools" id="tools" hidden>
+      <button class="btn ghost small" id="add"><svg class="i"><use href="#i-plus"/></svg>Add</button>
+      <button class="btn ghost small" id="link"><svg class="i"><use href="#i-link"/></svg>Link</button>
+      <button class="btn ghost small" id="del" disabled><svg class="i"><use href="#i-trash"/></svg>Delete</button>
+      <button class="btn ghost small" id="undo" disabled title="Undo the last change (Cmd+Z)"><svg class="i"><use href="#i-undo"/></svg>Undo</button>
+      <span class="sep"></span>
+      <button class="btn ghost small" id="relayout" title="Lay out the map again"><svg class="i"><use href="#i-layout"/></svg>Re-layout</button>
+    </div>
+    <div class="float zoom">
+      <button class="btn ghost icon small" id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg class="i"><use href="#i-plus"/></svg></button>
+      <button class="btn ghost icon small" id="zoomOut" aria-label="Zoom out" title="Zoom out"><svg class="i"><use href="#i-minus"/></svg></button>
+      <button class="btn ghost icon small" id="orient" aria-label="Lay the map out top to bottom"><svg class="i"><use href="#i-orient"/></svg></button>
+      <button class="btn ghost icon small" id="fit" aria-label="Fit map to screen" title="Fit map to screen"><svg class="i"><use href="#i-fit"/></svg></button>
+    </div>
+  </section>
+  <section class="view review" id="reviewView" hidden><div class="review-inner" id="review"></div></section>
+  <div class="toasts" id="toasts"></div>
+</main>
+<aside id="side"><div class="pane" id="pane"></div></aside>
+
+<script src="cytoscape.min.js"></script>
+<script src="dagre.min.js"></script>
+<script>
+"use strict";
+// ---------- Vocabulary ----------
+const TYPES = {
+  step:     { label: "Steps",     color: "#223e61", tint: "#fcfefc", shape: "round-rectangle" },
+  actor:    { label: "Actors",    color: "#953490", tint: "#f8dff5", shape: "ellipse" },
+  system:   { label: "Systems",   color: "#0072a3", tint: "#d2ecfc", shape: "rectangle" },
+  data:     { label: "Data",      color: "#ad721c", tint: "#fbe9ca", shape: "barrel" },
+  asset:    { label: "Assets",    color: "#475768", tint: "#dfe5ec", shape: "hexagon" },
+  item:     { label: "Items",     color: "#c5372f", tint: "#ffded9", shape: "tag" },
+  location: { label: "Locations", color: "#357a3a", tint: "#d8efd8", shape: "pentagon" },
+};
+const STATUSES = { confirmed: "Confirmed", assumed: "Assumed", unknown: "Unknown" };
+// Which link types may join which element types: the server sends the rules it validates with.
+let LINK_RULES = {};
+const LINK_COLOR = { next: "#865725", performs: "#953490", uses: "#0072a3", reads: "#ad721c", writes: "#ad721c", feeds: "#ad721c", consumes: "#c5372f", produces: "#c5372f" };
+const NOTES = { pain: ["Pain points", "i-pain", "#c83122"], opp: ["Opportunities", "i-opp", "#137738"], q: ["Questions", "i-q", "#2063b0"], chg: ["Changes", "i-diff", "#1d4a73"] };
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MOVE = REDUCED ? 0 : 420;
+
+// ---------- State ----------
+const S = { doc: null, changes: null, mtime: 0, dirty: false, mode: "view", tab: "map", focus: null, orient: "LR",
+  hiddenTypes: new Set(), hiddenStatus: new Set(), marks: new Set(), query: "", linkFrom: null, errors: [], spell: true, bands: [] };
+let cy;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const status = x => x.status || "assumed";
+const linkKey = l => `${l.from}|${l.to}|${l.type}|${l.label || ""}`;
+const icon = (name, color) => `<svg class="i" ${color ? `style="color:${color}"` : ""}><use href="#${name}"/></svg>`;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function glyph(type, st = "confirmed", size = 14) {
+  const t = TYPES[type] || TYPES.step, s = size, h = s / 2, w = 1.4;
+  const dash = st === "assumed" ? `stroke-dasharray="2.6 1.8"` : st === "unknown" ? `stroke-dasharray="0.1 2.2" stroke-linecap="round"` : "";
+  const shapes = {
+    step: `<rect x="${w}" y="${s * 0.22}" width="${s - 2 * w}" height="${s * 0.56}" rx="2.5"/>`,
+    actor: `<circle cx="${h}" cy="${h}" r="${h - w}"/>`,
+    system: `<rect x="${w}" y="${w + 1}" width="${s - 2 * w}" height="${s - 2 * w - 2}"/>`,
+    data: `<path d="M${w} ${s * 0.25}Q${h} ${w - 1} ${s - w} ${s * 0.25}V${s * 0.75}Q${h} ${s + 1 - w} ${w} ${s * 0.75}Z"/>`,
+    asset: `<polygon points="${s * 0.27},${w} ${s * 0.73},${w} ${s - w},${h} ${s * 0.73},${s - w} ${s * 0.27},${s - w} ${w},${h}"/>`,
+    item: `<polygon points="${w},${s * 0.2} ${s * 0.68},${s * 0.2} ${s - w},${h} ${s * 0.68},${s * 0.8} ${w},${s * 0.8}"/>`,
+    location: `<polygon points="${h},${w} ${s - w},${s * 0.42} ${s * 0.8},${s - w} ${s * 0.2},${s - w} ${w},${s * 0.42}"/>`,
+  };
+  return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="flex:none"><g fill="${st === "unknown" ? "none" : t.tint}" stroke="${t.color}" stroke-width="${w}" ${dash}>${shapes[type] || shapes.step}</g></svg>`;
+}
+function lineSample(st, color = "#1c2735") {
+  const dash = st === "assumed" ? `stroke-dasharray="4 3"` : st === "unknown" ? `stroke-dasharray="0.1 3.4" stroke-linecap="round"` : "";
+  return `<svg width="20" height="10" aria-hidden="true" style="flex:none"><path d="M1 5h18" stroke="${color}" stroke-width="2" ${dash}/></svg>`;
+}
+const svgUri = svg => "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+function hatch(color) {
+  return svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7"><path d="M-1 8 8 -1M-1 1 1 -1M6 8 8 6" stroke="${color}" stroke-opacity="0.55" stroke-width="1"/></svg>`);
+}
+function badge(pain, opp) {
+  // A small map-symbol tag: hazard triangle and spark with counts.
+  const parts = [];
+  let x = 4;
+  if (pain) { parts.push(`<path d="M${x + 5} 3 ${x + 10} 12H${x}Z" fill="#c83122"/><text x="${x + 12}" y="11.5" fill="#c83122">${pain}</text>`); x += 12 + String(pain).length * 7 + 4; }
+  if (opp) { parts.push(`<path d="M${x + 5} 2.5v9M${x + 0.5} 7h9M${x + 1.8} 3.8l6.4 6.4M${x + 8.2} 3.8l-6.4 6.4" stroke="#137738" stroke-width="1.6" stroke-linecap="round"/><text x="${x + 12}" y="11.5" fill="#137738">${opp}</text>`); x += 12 + String(opp).length * 7 + 4; }
+  const w = x;
+  return { w, uri: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="15" font-family="-apple-system,Segoe UI,sans-serif" font-size="11" font-weight="700"><rect x=".5" y=".5" width="${w - 1}" height="14" rx="7" fill="#fcfefc" stroke="#c8d3d4"/>${parts.join("")}</svg>`) };
+}
+
+// ---------- Graph ----------
+// A small tag on what a future state adds or changes, against its based_on file.
+function tag(text, color) {
+  const w = 12 + text.length * 7.4;
+  return { w, uri: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="17" font-family="-apple-system,Segoe UI,sans-serif" font-size="10.5" font-weight="700" letter-spacing=".05em"><rect x=".5" y=".5" width="${w - 1}" height="16" rx="8" fill="#fcfefc" stroke="${color}"/><text x="${w / 2}" y="12" text-anchor="middle" fill="${color}">${text}</text></svg>`) };
+}
+const changeOf = id => !S.changes ? "" : S.changes.added.includes(id) ? "new" : S.changes.changed[id] ? "changed" : "";
+function questionCount(id) {
+  return (S.doc.open_questions || []).filter(n => (n.applies_to || []).includes(id)).length;
+}
+function nodeData(id, e) {
+  const t = TYPES[e.type] || TYPES.step, st = status(e);
+  const pain = (e.pain_points || []).length, opp = (e.opportunities || []).length;
+  const imgs = [], px = [], py = [], ox = [], oy = [], iw = [], ih = [], fit = [], clip = [], cont = [];
+  if (st === "unknown") { imgs.push(hatch(t.color)); px.push("0%"); py.push("0%"); ox.push(0); oy.push(0); iw.push("auto"); ih.push("auto"); fit.push("none"); clip.push("node"); cont.push("inside"); }
+  const chg = changeOf(id);
+  if (chg) { const b = chg === "new" ? tag("NEW", "#137738") : tag("CHANGED", "#1d4a73"); const low = e.kind === "decision"; // its name sits above it
+    imgs.push(b.uri); px.push("0%"); py.push(low ? "100%" : "0%"); ox.push(8 - b.w); oy.push(low ? 12 : -12); iw.push(b.w); ih.push(17); fit.push("none"); clip.push("none"); cont.push("over"); }
+  if (pain || opp) { const b = badge(pain, opp); imgs.push(b.uri); px.push("100%"); py.push("0%"); ox.push(b.w / 2 + 4); oy.push(-11); iw.push(b.w); ih.push(15); fit.push("none"); clip.push("none"); cont.push("over"); }
+  // A process is lettered like a map region: spaced capitals.
+  const region = Object.values(S.doc.elements).some(c => c.parent === id);
+  const name = region ? [...(e.name || id).toUpperCase()].join("\u200A") : e.name || id;
+  return { id, label: name + (st === "unknown" ? " ?" : ""), type: e.type, kind: e.kind || "", status: st,
+    color: t.color, tint: t.tint, pain, opp, q: questionCount(id), chg,
+    parent: S.doc.elements[e.parent] ? e.parent : undefined,
+    bg: imgs.length ? imgs : ["none"], bgpx: px.length ? px : ["50%"], bgpy: py.length ? py : ["50%"], bgox: ox.length ? ox : [0], bgoy: oy.length ? oy : [0],
+    bgw: iw.length ? iw : ["auto"], bgh: ih.length ? ih : ["auto"], bgfit: fit.length ? fit : ["none"], bgclip: clip.length ? clip : ["node"], bgcont: cont.length ? cont : ["inside"],
+    repeat: st === "unknown" && !(pain || opp) ? "repeat" : "no-repeat" };
+}
+function edgeData(l, i) {
+  return { id: "e:" + linkKey(l), index: i, source: l.from, target: l.to, type: l.type, status: status(l),
+    color: LINK_COLOR[l.type] || "#6b7682", cond: l.condition || "", text: l.condition || l.label || (l.type === "next" ? "" : l.type.replace("_", " ")) };
+}
+
+const P = v => n => n.data(v);
+// A step box grows to fit its name, wrapped the way cytoscape 3.35 wraps it: it adds each word with the space
+// after it while the line stays within 134px. A word longer than that stays whole, so the box widens instead.
+const measure = document.createElement("canvas").getContext("2d");
+function stepBox(n) {
+  measure.font = "normal 600 15px system-ui, -apple-system, sans-serif";
+  const width = t => Math.ceil(measure.measureText(t).width);
+  let lines = 1, line = "", widest = 0;
+  for (const part of n.data("label").match(/\S+\s*/g) || []) {
+    if (line && width(line + part) > 134) { lines++; line = ""; }
+    line += part;
+    widest = Math.max(widest, width(part.trim()));
+  }
+  return { w: Math.max(150, widest + 16), h: Math.max(54, 15 * lines + 24) };
+}
+const STYLE = [
+  { selector: "node", style: {
+      label: "data(label)", "font-family": "system-ui, -apple-system, sans-serif",
+      "font-size": 13, "font-weight": 600, color: "#1c2735", "text-valign": "bottom", "text-margin-y": 6,
+      "text-wrap": "wrap", "text-max-width": 100, "text-outline-color": "#f3f8f4", "text-outline-width": 2.5, "text-outline-opacity": 1,
+      width: 30, height: 30, shape: n => TYPES[n.data("type")]?.shape || "ellipse",
+      "background-color": "data(tint)", "border-color": "data(color)", "border-width": 1.75,
+      "background-image": P("bg"), "background-position-x": P("bgpx"), "background-position-y": P("bgpy"),
+      "background-offset-x": P("bgox"), "background-offset-y": P("bgoy"), "background-width": P("bgw"), "background-height": P("bgh"),
+      "background-fit": P("bgfit"), "background-clip": P("bgclip"), "background-image-containment": P("bgcont"),
+      "background-repeat": "data(repeat)", "bounds-expansion": 18,
+      "underlay-color": "#12375a", "underlay-opacity": 0, "underlay-padding": 4, "underlay-shape": "round-rectangle",
+      "transition-property": "opacity, border-width, underlay-opacity, underlay-padding, underlay-color, background-color, border-color, text-opacity",
+      "transition-duration": "220ms", "transition-timing-function": "ease-out-cubic" } },
+  { selector: "node[type = 'step']", style: {
+      width: n => stepBox(n).w, height: n => stepBox(n).h, "text-valign": "center", "text-margin-y": 0, "text-max-width": 134, "font-size": 15,
+      "text-outline-width": 0, "border-width": 2, "corner-radius": 7 } },
+  { selector: "node[kind = 'trigger'], node[kind = 'outcome']", style: { "corner-radius": 23 } },
+  { selector: "node[kind = 'decision']", style: { shape: "diamond", width: 72, height: 72, "text-valign": "top", "text-margin-y": -7, "text-outline-width": 3, "font-size": 14, "text-max-width": 150 } },
+  { selector: ":parent", style: {
+      shape: "round-rectangle", "corner-radius": 12, "background-color": "#e8eff9", "background-opacity": 0.6, "border-width": 1.25,
+      "text-valign": "top", "text-halign": "center", "text-margin-y": 26, "font-size": 12, "font-weight": 700, color: "#545f6c",
+      padding: 34, "text-outline-width": 0, "text-wrap": "none", "font-size": 11, color: "#223e61" } },
+  { selector: "node.tb[kind = 'decision']", style: { "text-valign": "center", "text-halign": "left", "text-margin-y": 0, "text-margin-x": -8 } },
+  { selector: "node[status = 'assumed']", style: { "border-style": "dashed", "border-dash-pattern": [6, 3] } },
+  { selector: "node[status = 'unknown']", style: { "border-style": "dotted", "background-color": "#fcfefc" } },
+  { selector: "node[chg != '']", style: { "bounds-expansion": 64 } },
+  { selector: "node[type = 'data']", style: { width: 28, height: 34 } },
+  { selector: "node[type = 'item']", style: { width: 36, height: 26 } },
+  { selector: "node[type = 'system']", style: { width: 34, height: 28 } },
+  { selector: "edge", style: {
+      width: 1.25, "line-color": "data(color)", "target-arrow-color": "data(color)", "source-arrow-color": "data(color)", "target-arrow-shape": "none", "arrow-scale": 0.8,
+      "curve-style": e => e.data("curve") || "straight", "edge-distances": "node-position", "segment-radius": 8,
+      "segment-weights": e => e.data("sw") || [0.5], "segment-distances": e => e.data("sd") || [0],
+      "source-endpoint": e => e.data("se") || "outside-to-node", "target-endpoint": e => e.data("te") || "outside-to-node",
+      opacity: 0.75, "font-size": 12, "font-weight": 600, color: "#2f3a47", "text-rotation": "autorotate",
+      "text-background-color": "#f3f8f4", "text-background-opacity": 1, "text-background-padding": 2, "text-background-shape": "round-rectangle",
+      label: "", "text-opacity": 0, "source-label": "", "source-text-offset": e => e.data("ld") || 24, "source-text-rotation": "none", "font-size": 12,
+      "transition-property": "opacity, width, line-color, text-opacity, line-outline-width",
+      "transition-duration": "220ms", "transition-timing-function": "ease-out-cubic" } },
+  { selector: "edge[type = 'next']", style: {
+      width: 5, "line-color": "#f8ca65", "line-outline-width": 1.25, "line-outline-color": "#865725",
+      "target-arrow-shape": "triangle", "target-arrow-color": "#865725", "arrow-scale": 0.9, opacity: 1, label: "data(cond)", "text-opacity": 1, "text-rotation": "none", "font-size": 12 } },
+  // Arrowheads mean something moves: information or an item travels the way the arrow points. Plain lines are relationships.
+  { selector: "edge[type = 'writes'], edge[type = 'produces'], edge[type = 'feeds']", style: { "target-arrow-shape": "triangle" } },
+  { selector: "edge[type = 'reads'], edge[type = 'consumes']", style: { "source-arrow-shape": "triangle" } },
+  { selector: "edge[type = 'owns'], edge[type = 'located_at'], edge[type = 'related']", style: { width: 1 } },
+  { selector: "edge.moving", style: { opacity: 0, "text-opacity": 0 } },
+  { selector: "edge[status = 'assumed']", style: { "line-style": "dashed", "line-dash-pattern": [7, 4] } },
+  { selector: "edge[status = 'unknown']", style: { "line-style": "dotted" } },
+  { selector: "edge[type = 'next'].show-label", style: { label: "data(text)", "text-opacity": 1, opacity: 1 } },
+  { selector: "edge[type != 'next'].show-label", style: { "source-label": "data(text)", "text-opacity": 1 } },
+  { selector: "edge.hot", style: { opacity: 1, width: 2.25, "z-index": 10 } },
+  { selector: "node.hover", style: { "underlay-opacity": 0.08, "underlay-padding": 6 } },
+  { selector: "node:selected", style: { "underlay-opacity": 0.16, "underlay-padding": 9, "border-width": 3 } },
+  { selector: "edge:selected", style: { width: 3, opacity: 1 } },
+  { selector: "edge[type = 'next']:selected", style: { width: 8, "line-outline-width": 2 } },
+  { selector: "node.mark", style: { "underlay-color": P("markColor"), "underlay-opacity": 0.22, "underlay-padding": 10 } },
+  { selector: "node.flash", style: { "underlay-color": "#f8ca65", "underlay-opacity": 0.9, "underlay-padding": 14 } },
+  { selector: "node.source", style: { "underlay-color": "#f8ca65", "underlay-opacity": 0.8, "underlay-padding": 10 } },
+  { selector: ".dim", style: { opacity: 0.16, "text-opacity": 0.4 } },
+  { selector: "node.off", style: { opacity: 0.06, "text-opacity": 0, events: "no" } },
+  { selector: "edge.off", style: { opacity: 0, "text-opacity": 0, events: "no" } },
+];
+
+function initGraph() {
+  cy = cytoscape({ container: $("graph"), style: STYLE, minZoom: 0.15, maxZoom: 3,
+    autoungrabify: true, boxSelectionEnabled: false });
+  cy.on("tap", "node", e => S.linkFrom !== null ? pickLinkEnd(e.target) : select(e.target));
+  cy.on("tap", "edge", e => select(e.target));
+  cy.on("tap", e => { if (e.target === cy) { if (S.linkFrom !== null) cancelLink(); else select(null); } });
+  // Pointing at an element or a line lifts its lines and names them.
+  cy.on("mouseover", "node", e => { e.target.addClass("hover"); e.target.connectedEdges().addClass("hot show-label"); $("graph").style.cursor = "pointer"; });
+  cy.on("mouseout", "node", e => { e.target.removeClass("hover"); e.target.connectedEdges().removeClass("hot"); refreshLabels(); $("graph").style.cursor = ""; });
+  cy.on("mouseover", "edge", e => { e.target.addClass("hot show-label"); $("graph").style.cursor = "pointer"; });
+  cy.on("mouseout", "edge", e => { e.target.removeClass("hot"); refreshLabels(); $("graph").style.cursor = ""; });
+  cy.on("drag", "node", e => rerouteAround(e.target));
+  cy.on("dragfree", "node", () => { markDirty(); drawBands(undefined, true); });
+  cy.on("viewport resize", placeBands);
+}
+
+// Bring the graph in line with S.doc, animating what was added, removed or changed.
+function sync({ flashChanged = false } = {}) {
+  const els = S.doc.elements, links = S.doc.links || [];
+  const wantNodes = new Map(Object.entries(els).map(([id, e]) => [id, nodeData(id, e)]));
+  const wantEdges = new Map(links.filter(l => els[l.from] && els[l.to]).map((l, i) => [edgeData(l, links.indexOf(l)).id, edgeData(l, links.indexOf(l))]));
+  const removed = cy.elements().filter(x => x.isNode() ? !wantNodes.has(x.id()) : !wantEdges.has(x.id()));
+  fadeOut(removed);
+  const added = [], changed = [];
+  cy.batch(() => {
+    for (const [id, d] of wantNodes) {
+      const n = cy.getElementById(id);
+      if (!n.length) { added.push({ group: "nodes", data: { ...d, parent: undefined }, position: { x: 0, y: 0 } }); continue; }
+      const before = JSON.stringify(n.data());
+      n.data({ ...d, parent: undefined });
+      if (JSON.stringify(n.data()) !== before) changed.push(n);
+    }
+  });
+  const newNodes = cy.add(added);
+  // Parents after every node exists, so nesting order in the file doesn't matter.
+  for (const [id, d] of wantNodes) {
+    const n = cy.getElementById(id), p = n.parent().length ? n.parent().id() : undefined;
+    if (p !== d.parent) n.move({ parent: d.parent ?? null });
+  }
+  const freshEdges = [];
+  for (const [id, d] of wantEdges) {
+    const ed = cy.getElementById(id);
+    if (ed.length) ed.data(d); else freshEdges.push({ group: "edges", data: d });
+  }
+  const newEdges = cy.add(freshEdges);
+  placeNew(cy.getElementById ? newNodes : cy.collection());
+  fadeIn(newNodes.union(newEdges));
+  if (flashChanged) flash(cy.collection(changed));
+  $("empty").hidden = wantNodes.size > 0;
+  refresh();
+  return { added: newNodes.length, removed: removed.nodes().length, changed: changed.length, structure: newNodes.length + newEdges.length + removed.length };
+}
+
+function placeNew(nodes) {
+  nodes.forEach(n => {
+    const known = n.neighborhood("node").filter(m => !nodes.contains(m));
+    if (known.length) { const p = known[0].position(); n.position({ x: p.x + 40 + Math.random() * 30, y: p.y + 70 }); }
+    else { const ex = cy.extent(); n.position({ x: ex.x1 + ex.w / 2, y: ex.y1 + ex.h / 2 }); }
+  });
+}
+function fadeIn(col) {
+  if (!col.length) return;
+  col.style("opacity", 0);
+  requestAnimationFrame(() => col.forEach(x => x.animate({ style: { opacity: x.isEdge() ? (x.data("type") === "next" ? 1 : 0.75) : 1 } },
+    { duration: REDUCED ? 120 : 320, easing: "ease-out-cubic", complete: () => x.removeStyle("opacity") })));
+}
+function fadeOut(col) {
+  if (!col.length) return;
+  col.forEach(x => { x.addClass("leaving"); x.unselect(); });
+  const children = col.nodes().children().filter(c => !col.contains(c));
+  children.move({ parent: null });
+  col.animate({ style: { opacity: 0 } }, { duration: REDUCED ? 100 : 200, easing: "ease-in-cubic", complete: () => col.remove() });
+}
+function flash(col) {
+  if (!col.length) return;
+  col.addClass("flash");
+  setTimeout(() => col.removeClass("flash"), 900);
+}
+
+// ---------- Layout: the process is a spine on top; what it relies on hangs below in bands ----------
+// Coordinates run along the flow (u) and across it (v). Left to right maps u to x; top to bottom maps u to y.
+const BANDS = ["actor", "system", "data", "item", "asset", "location"];
+const LAYOUT = "spine-bands-3";
+const LANE = 10; // space between parallel lines
+const isSpine = n => n.data("type") === "step" || n.isParent();
+const bandOf = n => { const i = BANDS.indexOf(n.data("type")); return i < 0 ? BANDS.length : i; };
+const TB = () => S.orient === "TB";
+const toXY = (u, v) => (TB() ? { x: v, y: u } : { x: u, y: v });
+const toUV = p => (TB() ? { u: p.y, v: p.x } : { u: p.x, v: p.y });
+// How far a band's row reaches before and after its elements' centres, labels included.
+const ROW = () => (TB() ? { before: 54, after: 54 } : { before: 18, after: 46 });
+function extent(n) {
+  const bb = n.isParent() ? n.boundingBox({ includeLabels: false }) : null;
+  const w = bb ? bb.w : n.width(), h = bb ? bb.h : n.height();
+  return TB() ? { u: h, v: w } : { u: w, v: h };
+}
+
+function runLayout(animate = true) {
+  const live = cy.nodes().not(".leaving"), spine = live.filter(isSpine), at = {};
+  // dagre lays out the steps and routes the flow around them; its bend points become right-angle routes later.
+  // Room between step columns grows with what has to fit there: a supporting element and its name, and the
+  // lanes its lines take beside it. Sparse maps stay compact; busy ones open up.
+  const support0 = live.filter(n => !isSpine(n));
+  const sides = Math.max(0, ...support0.map(n => n.connectedEdges().not(".leaving").filter(e => {
+    const o = e.source().same(n) ? e.target() : e.source();
+    return !o.same(n) && !isSpine(o) && bandOf(o) >= bandOf(n);
+  }).length));
+  const room = !support0.length ? (TB() ? 90 : 56) : TB() ? Math.max(100, 2 * (28 + LANE * sides) + 40) : 120 + LANE * Math.max(0, sides - 1);
+  const g = new dagre.graphlib.Graph({ compound: true, multigraph: true });
+  g.setGraph({ rankdir: S.orient, nodesep: TB() ? 70 : 60, ranksep: room, edgesep: 24 });
+  spine.forEach(n => g.setNode(n.id(), n.isParent() ? {} : { width: n.width(), height: n.height() }));
+  spine.forEach(n => { if (n.parent().length && spine.contains(n.parent())) g.setParent(n.id(), n.parent().id()); });
+  const flowEdges = cy.edges("[type = 'next']").not(".leaving").filter(e => spine.contains(e.source()) && spine.contains(e.target()) && !e.source().isParent() && !e.target().isParent());
+  flowEdges.forEach(e => g.setEdge(e.source().id(), e.target().id(), { minlen: 1, weight: 2,
+    width: e.data("cond") ? Math.min(180, e.data("cond").length * 6.5) : 0, height: e.data("cond") ? 16 : 0, labelpos: "c" }, e.id()));
+  if (spine.length) dagre.layout(g);
+  spine.forEach(n => { const d = g.node(n.id()); if (d && !n.isParent() && d.x != null) at[n.id()] = toUV({ x: d.x, y: d.y }); });
+  flowEdges.forEach(e => {
+    const d = g.edge(e.source().id(), e.target().id(), e.id());
+    e.data("fp", d && d.points ? d.points.slice(1, -1).map(q => { const w = toUV(q); return [w.u, w.v]; }) : null);
+  });
+  const leaves = spine.filter(n => !n.isParent() && at[n.id()]);
+  // Steps with no flow links yet ("not mapped yet") line up after the end of the flow, so lines to them cross no other step.
+  const loose = leaves.filter(n => !n.parent().length && !n.connectedEdges("[type = 'next']").length);
+  const linked = leaves.not(loose);
+  if (loose.length && linked.length) {
+    const vs = linked.map(n => Math.round(at[n.id()].v));
+    const main = vs.reduce((best, v) => (vs.filter(x => x === v).length > vs.filter(x => x === best).length ? v : best), vs[0]);
+    let u = Math.max(...spine.filter(n => n.isParent() || linked.contains(n)).map(n => (at[n.id()] ? at[n.id()].u + extent(n).u / 2 : -Infinity)));
+    u += spine.some(n => n.isParent()) ? 40 : 0;
+    loose.forEach(n => { u += (TB() ? 60 : 56) + extent(n).u / 2; at[n.id()] = { u, v: main }; u += extent(n).u / 2; });
+  }
+  // Columns along the flow, and the gaps between them where supporting elements sit, clear of the lines that drop from steps.
+  const cols = [...new Set(leaves.map(n => Math.round(at[n.id()].u)))].sort((a, b) => a - b).filter((u, i, a) => !i || u - a[i - 1] > 20);
+  const stepU = TB() ? 54 : 150;
+  const pitch = cols.length > 1 ? Math.max((cols[cols.length - 1] - cols[0]) / (cols.length - 1), stepU + room) : stepU + room;
+  const gaps = cols.length ? [cols[0] - pitch / 2, ...cols.slice(1).map((u, i) => (u + cols[i]) / 2), cols[cols.length - 1] + pitch / 2] : [0];
+  const framed = spine.some(n => n.isParent()) ? 46 : 0;
+  const vEnd = leaves.length ? Math.max(...leaves.map(n => at[n.id()].v + extent(n).v / 2)) + framed : 0;
+  const support = live.filter(n => !isSpine(n));
+  const bands = [...new Set(support.map(bandOf))].sort((a, b) => a - b);
+  const want = n => {
+    const linked = n.neighborhood("node").filter(m => m !== n && at[m.id()]);
+    return linked.length ? linked.reduce((a, m) => a + at[m.id()].u, 0) / linked.length : null;
+  };
+  // Along the flow: each element sits in the gap nearest the steps it links to. Two passes: the second sees elements that only link to bands placed later.
+  for (let pass = 0; pass < 2; pass++) bands.forEach(b => {
+    const items = support.filter(n => bandOf(n) === b).map(n => ({ n, w: want(n) })).sort((a, z) => (a.w ?? Infinity) - (z.w ?? Infinity));
+    const slots = [...gaps];
+    let last = -1;
+    for (const it of items) {
+      let k = it.w == null ? last + 1 : slots.reduce((best, s, j) => (Math.abs(s - it.w) < Math.abs(slots[best] - it.w) ? j : best), 0);
+      k = Math.max(k, last + 1);
+      while (k >= slots.length) slots.push(slots[slots.length - 1] + pitch);
+      at[it.n.id()] = { u: slots[k], v: 0 };
+      last = k;
+    }
+  });
+  // Across the flow: each band sits below the last, with room above it for one lane per line that runs there.
+  const lanes = planLanes(n => at[n.id()] || toUV(n.position()), vEnd);
+  const row = ROW();
+  let top = vEnd;
+  bands.forEach((b, i) => {
+    const need = 24 + LANE * ((lanes.chan[i - 1] || 0) + (lanes.entry[i] || 0));
+    const v = top + Math.max(need, i ? (TB() ? 76 : 40) : (TB() ? 90 : 64)) + row.before;
+    support.filter(n => bandOf(n) === b).forEach(n => { at[n.id()].v = v; });
+    top = v + row.after;
+  });
+  cy.nodes().toggleClass("tb", TB());
+  const go = animate && MOVE > 0;
+  if (go) cy.edges().addClass("moving");
+  drawBands(n => at[n.id()] || toUV(n.position()), go);
+  const lay = live.layout({ name: "preset", positions: n => (at[n.id()] ? toXY(at[n.id()].u, at[n.id()].v) : n.position()),
+    animate: go, animationDuration: MOVE, animationEasing: "ease-out-quart", fit: false });
+  lay.one("layoutstop", () => { routeEdges(); cy.edges().removeClass("moving"); fitReadable(go); });
+  lay.run();
+}
+
+// ---------- Routing ----------
+// Every line runs at right angles, and no two lines share a stretch. A line leaves a step from its own point along
+// the step's edge, runs in its own lane in the corridor above the band it enters, and enters the element at its own point.
+function spread(ideal, gap, lo, hi) {
+  // Push sorted positions apart to at least `gap`, inside [lo, hi]; spaced evenly when they can't all fit.
+  const n = ideal.length;
+  if (n > 1 && (n - 1) * gap > hi - lo) return ideal.map((_, i) => lo + ((hi - lo) * i) / (n - 1));
+  const out = ideal.map(x => Math.min(hi, Math.max(lo, x)));
+  for (let i = 1; i < n; i++) out[i] = Math.max(out[i], out[i - 1] + gap);
+  for (let i = n - 1; i >= 0; i--) out[i] = Math.min(out[i], i === n - 1 ? hi : out[i + 1] - gap);
+  return out;
+}
+function laneColour(intervals) {
+  // Shortest first, each into the lowest lane where it overlaps nothing: short hops stay closest to the row they enter.
+  const lanes = [], at = new Map();
+  [...intervals].sort((a, b) => a.hi - a.lo - (b.hi - b.lo)).forEach(it => {
+    let k = 0;
+    while ((lanes[k] || []).some(o => it.lo < o.hi + 10 && o.lo < it.hi + 10)) k++;
+    (lanes[k] ||= []).push(it);
+    at.set(it.id, k);
+  });
+  return { at, count: lanes.length };
+}
+function lineKind(e, pos) {
+  const s = e.source(), t = e.target();
+  if (s.same(t)) return "self";
+  if (isSpine(s) && isSpine(t)) return e.data("type") === "next" && pos(t).u > pos(s).u && !s.isParent() && !t.isParent() ? "flow" : "loop";
+  if (isSpine(s) !== isSpine(t)) return "drop";
+  return bandOf(s) === bandOf(t) ? "same" : "cross";
+}
+// Decide each line's ports and lane from where elements sit along the flow. Returns how many lanes each corridor needs.
+function planLanes(pos) {
+  const edges = cy.edges().not(".leaving"), tb = TB();
+  const box = n => { const p = pos(n), x = extent(n); return { u: p.u, v: p.v, hu: x.u / 2, hv: x.v / 2 }; };
+  const order = [...new Set(cy.nodes().not(".leaving").filter(n => !isSpine(n)).map(bandOf))].sort((a, b) => a - b);
+  const band = n => order.indexOf(bandOf(n));
+  const leaves = cy.nodes().not(".leaving").filter(n => isSpine(n) && !n.isParent());
+  const by = new Map(), add = (n, list, item) => { const k = n.id() + list; by.set(k, [...(by.get(k) || []), item]); };
+  edges.forEach(e => {
+    const kind = lineKind(e, pos);
+    e.data("kind", kind);
+    const s = e.source(), t = e.target();
+    if (kind === "drop") { const P = isSpine(s) ? s : t, E = P.same(s) ? t : s; add(P, ":bottom", { e, end: P.same(s) ? "so" : "to", other: pos(E).u }); }
+    if (kind === "loop") { add(s, ":bottom", { e, end: "so", other: pos(t).u }); add(t, ":bottom", { e, end: "to", other: pos(s).u }); }
+    if (kind === "cross") { const U = band(s) < band(t) ? s : t; add(U, ":side", { e, end: U.same(s) ? "so" : "to", other: pos(U.same(s) ? t : s).u }); }
+    if (kind === "same") { add(s, ":side", { e, end: "so", other: pos(t).u }); add(t, ":side", { e, end: "to", other: pos(s).u }); }
+  });
+  // Points along a step's bottom, ordered by where each line is headed, so lines leave without crossing each other.
+  const startU = new Map(); // where each line's lane starts along the flow
+  for (const [key, list] of by) {
+    const n = cy.getElementById(key.slice(0, key.lastIndexOf(":"))), b = box(n);
+    list.sort((a, z) => a.other - z.other);
+    if (key.endsWith(":bottom")) {
+      const diamond = n.data("kind") === "decision", lim = b.hu * (diamond ? 0.3 : 0.85);
+      const us = spread(list.map(x => b.u + Math.max(-lim, Math.min(lim, (x.other - b.u) * 0.25))), diamond ? 9 : 18, b.u - lim, b.u + lim);
+      list.forEach((x, i) => { x.e.data(x.end, us[i] - b.u); startU.set(x.e.id() + x.end, us[i]); });
+    } else {
+      // Out of the side: the line nearest the end of its row takes the innermost lane, from the lowest point.
+      const lim = Math.max(2, b.hv - 4), sign = tb ? -1 : 1, base = tb ? b.hu + 12 : 58;
+      const vs = spread(list.map((_, i) => b.v + (list.length - 1) / 2 * 5 - i * 5).reverse(), 5, b.v - lim, b.v + lim).reverse();
+      list.forEach((x, i) => { x.e.data(x.end, vs[i] - b.v); x.e.data(x.end + "l", sign * (base + LANE * i)); startU.set(x.e.id() + x.end, b.u + sign * (base + LANE * i)); });
+    }
+  }
+  // Detours: a line dropping from a step with another step below it goes round that step, not through it.
+  const dets = new Map();
+  edges.filter(e => e.data("kind") === "drop").forEach(e => {
+    const P = isSpine(e.source()) ? e.source() : e.target(), end = P.same(e.source()) ? "so" : "to", Pb = box(P), pu = startU.get(e.id() + end);
+    const C = leaves.filter(c => !c.same(P) && Math.abs(box(c).u - pu) < box(c).hu + 6 && box(c).v > Pb.v).sort((a, z) => box(a).v - box(z).v)[0];
+    e.data("det", null);
+    if (!C) return;
+    const Cb = box(C), E = P.same(e.source()) ? e.target() : e.source(), right = pos(E).u >= Cb.u;
+    const j = (dets.get(P.id() + right) || 0); dets.set(P.id() + right, j + 1);
+    const du = (right ? 1 : -1) * (Cb.hu + 14 + LANE * j);
+    e.data("det", { c: C.id(), du, dv: j * 6 });
+    startU.set(e.id() + end, Cb.u + du);
+  });
+  // Entry points along each element's top, in the order the lines arrive from.
+  const into = new Map();
+  edges.forEach(e => {
+    const kind = e.data("kind");
+    if (kind !== "drop" && kind !== "cross") return;
+    const s = e.source(), t = e.target();
+    const L = kind === "drop" ? (isSpine(s) ? t : s) : band(s) < band(t) ? t : s, from = L.same(s) ? "to" : "so";
+    into.set(L.id(), [...(into.get(L.id()) || []), { e, end: L.same(s) ? "so" : "to", from: startU.get(e.id() + from) }]);
+  });
+  const entryU = new Map();
+  for (const [id, list] of into) {
+    const b = box(cy.getElementById(id)), lim = Math.max(2, b.hu - 3), gap = 7;
+    list.sort((a, z) => a.from - z.from);
+    const us = spread(list.map((_, i) => b.u + (i - (list.length - 1) / 2) * gap), gap, b.u - lim, b.u + lim);
+    list.forEach((x, i) => { x.e.data(x.end, us[i] - b.u); entryU.set(x.e.id(), us[i]); });
+  }
+  // Lanes, corridor by corridor: entries in the corridor above each band, channels along the top of the corridor below.
+  const groups = new Map(), put = (key, it) => groups.set(key, [...(groups.get(key) || []), it]);
+  edges.forEach(e => {
+    const kind = e.data("kind"), s = e.source(), t = e.target(), id = e.id();
+    const span = (a, b) => ({ id, lo: Math.min(a, b), hi: Math.max(a, b) });
+    if (kind === "drop" || kind === "cross") {
+      const L = kind === "drop" ? (isSpine(s) ? t : s) : band(s) < band(t) ? t : s, from = L.same(s) ? "to" : "so";
+      put("entry" + band(L), span(startU.get(id + from), entryU.get(id)));
+    }
+    if (kind === "same") put("chan" + band(s), span(startU.get(id + "so"), startU.get(id + "to")));
+    if (kind === "loop") put("chan-1", span(startU.get(id + "so"), startU.get(id + "to")));
+  });
+  const count = { entry: {}, chan: {} };
+  for (const [key, list] of groups) {
+    const { at, count: n } = laneColour(list);
+    at.forEach((k, id) => cy.getElementById(id).data("lane", k));
+    const kind = key.startsWith("entry") ? "entry" : "chan";
+    count[kind][+key.slice(kind.length)] = n;
+  }
+  return count;
+}
+
+function routeEdges(edges = cy.edges(), replan = true) {
+  if (replan) planLanes(n => toUV(n.position()));
+  const tb = TB(), row = ROW();
+  const box = n => { const p = toUV(n.position()), e = extent(n); return { u: p.u, v: p.v, hu: e.u / 2, hv: e.v / 2 }; };
+  const spineNodes = cy.nodes().not(".leaving").filter(isSpine), support = cy.nodes().not(".leaving").filter(n => !isSpine(n));
+  const spineEnd = spineNodes.length ? Math.max(...spineNodes.map(n => box(n).v + box(n).hv)) : 0;
+  const order = [...new Set(support.map(bandOf))].sort((a, b) => a - b), band = n => order.indexOf(bandOf(n));
+  const bandV = order.map(b => Math.min(...support.filter(n => bandOf(n) === b).map(n => box(n).v)));
+  const entryV = (i, k) => bandV[i] - row.before - 8 - LANE * k;
+  const chanV = (i, k) => (i < 0 ? spineEnd + 14 : bandV[i] + row.after + 8) + LANE * k;
+  const bottom = (b, off, diamond) => [b.u + off, b.v + (diamond ? b.hv * (1 - Math.min(1, Math.abs(off) / b.hu)) : b.hv)];
+  const routes = [];
+  cy.batch(() => edges.forEach(e => {
+    const s = e.source(), t = e.target(), kind = e.data("kind");
+    if (kind === "self" || !kind) return;
+    const A = box(s), B = box(t), lane = e.data("lane") || 0;
+    let path; // the whole route in (u, v), from the source's port to the target's port
+    if (kind === "flow") {
+      // Follow dagre's route between the steps, turning only in the gaps between columns.
+      const off = (((e.data("index") || 0) % 3) - 1) * 6;
+      path = [[A.u + A.hu, A.v]];
+      let cur = path[0];
+      for (const q of [...(e.data("fp") || []), [B.u - B.hu, B.v]]) {
+        if (Math.abs(q[1] - cur[1]) > 1) { const m = (cur[0] + q[0]) / 2 + off; path.push([m, cur[1]], [m, q[1]]); }
+        cur = q;
+      }
+      path.push([B.u - B.hu, B.v]);
+    } else if (kind === "loop") { // loops back and other step-to-step links run under the flow
+      const a = bottom(A, e.data("so") || 0, s.data("kind") === "decision"), b = bottom(B, e.data("to") || 0, t.data("kind") === "decision"), y = chanV(-1, lane);
+      path = [a, [a[0], y], [b[0], y], b];
+    } else if (kind === "drop") {
+      const P = isSpine(s) ? s : t, E = P.same(s) ? t : s, Pb = box(P), Eb = box(E);
+      const pEnd = P.same(s) ? "so" : "to", eEnd = P.same(s) ? "to" : "so";
+      const p = bottom(Pb, e.data(pEnd) || 0, P.data("kind") === "decision"), eu = Eb.u + (e.data(eEnd) || 0), y = entryV(band(E), lane);
+      const det = e.data("det"), C = det && cy.getElementById(det.c);
+      if (C && C.length) {
+        const Cb = box(C), mid = (Pb.v + Pb.hv + Cb.v - Cb.hv) / 2 + det.dv, su = Cb.u + det.du;
+        path = [p, [p[0], mid], [su, mid], [su, y], [eu, y], [eu, Eb.v - Eb.hv]];
+      } else path = [p, [p[0], y], [eu, y], [eu, Eb.v - Eb.hv]];
+      if (!P.same(s)) path.reverse();
+    } else if (kind === "cross") {
+      const down = band(s) < band(t), U = down ? s : t, L = down ? t : s, Ub = box(U), Lb = box(L);
+      const uEnd = down ? "so" : "to", lEnd = down ? "to" : "so", sign = tb ? -1 : 1;
+      const ev = Ub.v + (e.data(uEnd) || 0), lu = Ub.u + (e.data(uEnd + "l") || 58), eu = Lb.u + (e.data(lEnd) || 0), y = entryV(band(L), lane);
+      path = [[Ub.u + sign * Ub.hu, ev], [lu, ev], [lu, y], [eu, y], [eu, Lb.v - Lb.hv]];
+      if (!down) path.reverse();
+    } else { // same band: out of the side, along a channel below the band, back in
+      const sign = tb ? -1 : 1, y = chanV(band(s), lane);
+      const av = A.v + (e.data("so") || 0), bv = B.v + (e.data("to") || 0), au = A.u + (e.data("sol") || 58), bu = B.u + (e.data("tol") || 58);
+      path = [[A.u + sign * A.hu, av], [au, av], [au, y], [bu, y], [bu, bv], [B.u + sign * B.hu, bv]];
+    }
+    // Drop zero-length legs, then hand Cytoscape the bends relative to the straight line between the two nodes.
+    path = path.filter((q, i) => !i || Math.abs(q[0] - path[i - 1][0]) + Math.abs(q[1] - path[i - 1][1]) > 0.5);
+    const frac = (q, b) => (tb ? `${((q[1] - b.v) / (2 * b.hv)) * 100}% ${((q[0] - b.u) / (2 * b.hu)) * 100}%` : `${((q[0] - b.u) / (2 * b.hu)) * 100}% ${((q[1] - b.v) / (2 * b.hv)) * 100}%`);
+    const S0 = s.position(), T0 = t.position(), D = { x: T0.x - S0.x, y: T0.y - S0.y }, L2 = D.x * D.x + D.y * D.y || 1, L = Math.sqrt(L2);
+    const bends = path.slice(1, -1).map(([u, v]) => toXY(u, v));
+    e.data({
+      curve: bends.length ? "segments" : "straight", se: frac(path[0], A), te: frac(path[path.length - 1], B),
+      sw: bends.length ? bends.map(q => ((q.x - S0.x) * D.x + (q.y - S0.y) * D.y) / L2) : [0.5],
+      sd: bends.length ? bends.map(q => -((q.x - S0.x) * D.y - (q.y - S0.y) * D.x) / L) : [0],
+    });
+    routes.push([e, path.map(([u, v]) => toXY(u, v))]);
+  }));
+  placeLabels(routes);
+}
+// Put each line's verb on its own route where it overlaps no element and no other verb.
+function placeLabels(routes) {
+  const boxes = cy.nodes().not(".leaving, :parent").map(n => { const p = n.position(), w = n.width() / 2 + 4, h = n.height() / 2 + 4;
+    return { x1: p.x - w, x2: p.x + w, y1: p.y - h, y2: p.y + h + (isSpine(n) ? 0 : 30) }; });
+  const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+  const placed = [];
+  routes.filter(([e]) => e.data("kind") !== "flow").sort((a, z) => a[0].data("text").length - z[0].data("text").length).forEach(([e, pts]) => {
+    const w = e.data("text").length * 6.4 + 10, h = 16, segs = [];
+    let run = 0;
+    for (let i = 1; i < pts.length; i++) { const len = Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y); segs.push({ a: pts[i - 1], b: pts[i], at: run, len }); run += len; }
+    let best = null;
+    for (const sg of [...segs].sort((a, z) => z.len - a.len)) {
+      for (const f of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+        const d = sg.len * f, x = sg.a.x + (sg.b.x - sg.a.x) * f, y = sg.a.y + (sg.b.y - sg.a.y) * f;
+        const r = { x1: x - w / 2, x2: x + w / 2, y1: y - h / 2, y2: y + h / 2 };
+        const bad = boxes.filter(b => hit(r, b)).length * 3 + placed.filter(b => hit(r, b)).length;
+        if (!best || bad < best.bad) best = { bad, d: sg.at + d, r };
+        if (!bad) break;
+      }
+      if (best && !best.bad) break;
+    }
+    if (!best) return;
+    placed.push(best.r);
+    e.data("ld", best.d);
+  });
+}
+// ---------- Bands ----------
+const bandShown = type => cy.nodes(`[type = '${type}']`).not(".off").length > 0;
+// Each row of supporting elements sits on its own light ground, titled at its start like a region on a map.
+function drawBands(pos = n => toUV(n.position()), animate = false) {
+  const plane = $("plane"), row = ROW(), tb = TB();
+  const live = cy.nodes().not(".leaving, :parent"), support = live.filter(n => !isSpine(n) && bandOf(n) < BANDS.length);
+  const ends = live.map(n => { const p = pos(n), x = extent(n); return [p.u - x.u / 2, p.u + x.u / 2]; });
+  const u1 = Math.min(...ends.map(a => a[0])) - (tb ? 60 : 130), u2 = Math.max(...ends.map(a => a[1])) + 24;
+  S.bands = [...new Set(support.map(bandOf))].sort((a, b) => a - b).map(b => {
+    const v = Math.min(...support.filter(n => bandOf(n) === b).map(n => pos(n).v));
+    return { type: BANDS[b], u1, u2, v, v1: v - row.before - 3, v2: v + row.after };
+  });
+  plane.style.setProperty("--move", `${MOVE}ms`);
+  plane.classList.toggle("anim", animate && MOVE > 0);
+  const keep = new Set(S.bands.map(r => r.type));
+  plane.querySelectorAll(".ground").forEach(g => { if (!keep.has(g.dataset.type)) g.remove(); });
+  S.bands.forEach(r => {
+    let g = plane.querySelector(`[data-type="${r.type}"]`);
+    if (!g) {
+      g = document.createElement("div");
+      g.className = "ground"; g.dataset.type = r.type;
+      g.style.cssText = `--c:${TYPES[r.type].color};--t:${TYPES[r.type].tint}`;
+      g.innerHTML = `<b>${[...TYPES[r.type].label.toUpperCase()].join("")}</b>`;
+      plane.append(g);
+      if (animate && MOVE) g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOVE, easing: "ease-out" });
+    }
+    const a = toXY(r.u1, r.v1), b = toXY(r.u2, r.v2);
+    Object.assign(g.style, { left: `${a.x}px`, top: `${a.y}px`, width: `${b.x - a.x}px`, height: `${b.y - a.y}px` });
+    g.classList.toggle("tb", tb);
+    g.classList.toggle("off", !bandShown(r.type));
+    const t = g.querySelector("b"); // the title sits in the band's opening stretch, level with its elements
+    Object.assign(t.style, tb ? { left: "50%", top: "18px" } : { left: "16px", top: `${r.v - r.v1}px` });
+  });
+  placeBands();
+}
+// The bands follow the map's pan and zoom.
+function placeBands() {
+  const p = cy.pan();
+  $("plane").style.transform = `translate(${p.x}px, ${p.y}px) scale(${cy.zoom()})`;
+}
+
+let rerouting = 0;
+function rerouteAround(n) {
+  if (rerouting) return;
+  rerouting = requestAnimationFrame(() => {
+    rerouting = 0;
+    const edges = n.connectedEdges().union(n.descendants().connectedEdges());
+    edges.data("fp", null); // the stored flow route no longer fits once a step moves
+    routeEdges(edges, false);
+  });
+}
+// Fit the whole map. One too big to take in at once opens at a readable size instead, at the flow's beginning.
+const MIN_ZOOM = 0.75, WHOLE = 0.4; // names read at 0.75; below 0.4 a map is only shapes
+function fitReadable(animate, eles = cy.elements().not(".off, .leaving"), center = null, floor = MIN_ZOOM) {
+  if (!eles.length) return;
+  const bb = { ...eles.boundingBox() }, pad = 48;
+  if (!center) S.bands.filter(r => bandShown(r.type)).forEach(r => { const a = toXY(r.u1, r.v1), b = toXY(r.u2, r.v2);
+    bb.x1 = Math.min(bb.x1, a.x); bb.y1 = Math.min(bb.y1, a.y); bb.x2 = Math.max(bb.x2, b.x); bb.y2 = Math.max(bb.y2, b.y); });
+  bb.w = bb.x2 - bb.x1; bb.h = bb.y2 - bb.y1;
+  const fitZoom = Math.min((cy.width() - 2 * pad) / bb.w, (cy.height() - 2 * pad) / bb.h);
+  const zoom = Math.min(fitZoom < WHOLE ? Math.max(fitZoom, floor) : fitZoom, 1.2);
+  const tooWide = bb.w * zoom > cy.width() - 2 * pad, tooTall = bb.h * zoom > cy.height() - 2 * pad;
+  const pan = { x: !tooWide ? (cy.width() - bb.w * zoom) / 2 - bb.x1 * zoom : center ? cy.width() / 2 - center.x * zoom : pad - bb.x1 * zoom,
+                y: !tooTall ? (cy.height() - bb.h * zoom) / 2 - bb.y1 * zoom : center ? cy.height() / 2 - center.y * zoom : pad - bb.y1 * zoom };
+  if (animate && MOVE) cy.animate({ zoom, pan }, { duration: MOVE, easing: "ease-out-quart" }); else cy.viewport({ zoom, pan });
+}
+
+// Visual state from filters, search, selection focus and note marks.
+function refresh() {
+  const q = S.query.trim().toLowerCase();
+  const sel = cy.$(":selected");
+  const focus = sel.length ? sel.closedNeighborhood().union(sel.connectedNodes()).union(sel.parents()) : null;
+  cy.batch(() => {
+    cy.nodes().forEach(n => {
+      const e = S.doc.elements[n.id()];
+      if (!e) return;
+      const off = S.hiddenTypes.has(e.type) || S.hiddenStatus.has(status(e)) || (S.focus && !S.focus.has(n.id()));
+      const marked = [...S.marks].find(m => (m === "pain" && n.data("pain")) || (m === "opp" && n.data("opp")) || (m === "q" && n.data("q")) || (m === "chg" && n.data("chg")));
+      const matches = !q || (e.name || "").toLowerCase().includes(q) || n.id().includes(q);
+      const dim = !off && !n.isParent() && ((S.marks.size && !marked) || !matches || (focus && !focus.contains(n))); // a group's fade would cover what is inside it
+      n.toggleClass("off", off).toggleClass("dim", !!dim).toggleClass("mark", !!marked && !off);
+      if (marked) n.data("markColor", NOTES[marked][2]);
+    });
+    cy.edges().forEach(ed => {
+      const off = ed.source().hasClass("off") || ed.target().hasClass("off") || S.hiddenStatus.has(ed.data("status"));
+      const dim = !off && (ed.source().hasClass("dim") || ed.target().hasClass("dim") || (focus && !focus.contains(ed)));
+      ed.toggleClass("off", off).toggleClass("dim", !!dim);
+    });
+  });
+  document.querySelectorAll(".ground").forEach(g => g.classList.toggle("off", !bandShown(g.dataset.type)));
+  refreshLabels();
+}
+function refreshLabels() {
+  const sel = cy.$(":selected");
+  cy.edges().forEach(ed => ed.toggleClass("show-label", (S.spell && ed.data("type") !== "next") || ed.selected() || sel.nodes().some(n => ed.connectedNodes().contains(n))));
+}
+
+// ---------- Selection and inspector ----------
+function select(target, { center = false } = {}) {
+  cy.$(":selected").unselect();
+  if (target && target.length) {
+    target.select();
+    if (center && S.tab === "map") cy.animate({ center: { eles: target }, zoom: Math.max(cy.zoom(), 0.9) }, { duration: MOVE || 1, easing: "ease-out-cubic" });
+  }
+  $("del").disabled = !(target && target.length);
+  refresh();
+  renderPane();
+  if (S.tab === "review") renderReview();
+}
+const selected = () => cy.$(":selected").first();
+
+function swap(el, html, animate = true) {
+  el.innerHTML = html;
+  el.classList.remove("swap");
+  if (animate) { void el.offsetWidth; el.classList.add("swap"); }
+}
+// Acknowledge a control whose content just changed.
+function bump(el) {
+  el.animate?.([{ opacity: 0.4, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: REDUCED ? 1 : 200, easing: "cubic-bezier(0.16,1,0.3,1)" });
+}
+
+function renderPane(editing = false) {
+  const t = selected();
+  if (!t.length) return swap($("pane"), overviewHtml());
+  if (t.isNode()) swap($("pane"), editing ? nodeForm(t.id()) : nodeCard(t.id()));
+  else swap($("pane"), editing ? edgeForm(t) : edgeCard(t));
+  bindPane();
+}
+
+function refChip(id) {
+  const e = S.doc.elements[id];
+  return e ? `<button class="ref" data-go="${esc(id)}">${glyph(e.type, status(e), 12)}${esc(e.name || id)}</button>` : `<span class="ref">${esc(id)}</span>`;
+}
+function statusBadge(st) {
+  return `<span class="badge ${st}">${lineSample(st, st === "confirmed" ? "#14532d" : st === "unknown" ? "#8a2016" : "#1c2735")}${STATUSES[st]}</span>`;
+}
+function noteList(list, kind) {
+  return `<ul class="notes">${list.map(t => `<li>${icon(NOTES[kind][1], NOTES[kind][2])}<span>${esc(t)}</span></li>`).join("")}</ul>`;
+}
+function confirmActions(st, kind, ref) {
+  if (st === "confirmed") return `<div class="actions"><button class="btn small" data-status="assumed" data-kind="${kind}" data-ref="${esc(ref)}">Mark assumed</button></div>`;
+  return `<div class="actions"><button class="btn small primary" data-status="confirmed" data-kind="${kind}" data-ref="${esc(ref)}">${icon("i-check")}Confirm</button>`
+    + (st !== "unknown" ? `<button class="btn small" data-status="unknown" data-kind="${kind}" data-ref="${esc(ref)}">Mark unknown</button>` : "") + `</div>`;
+}
+
+function overviewHtml() {
+  const d = S.doc, els = Object.values(d.elements), links = d.links || [];
+  const notesBlock = (key, title, ic) => (d[key] || []).length ? `<h3>${icon(ic)}${title}<span class="n">${d[key].length}</span></h3>`
+    + d[key].map(n => `<div class="goal"><div>${esc(n.text)}</div>${(n.applies_to || []).length ? `<div class="refs">${n.applies_to.map(refChip).join("")}</div>` : ""}</div>`).join("") : "";
+  const errors = S.errors.length ? `<div class="callout"><b>${plural(S.errors.length, "problem")} to fix before this map can be saved</b>${errList(S.errors)}</div>` : "";
+  return `${errors}<h2>${esc(d.name)}</h2><div class="meta">${esc(d.state)} state${d.updated ? ` · updated ${esc(d.updated)}` : ""}${d.author ? ` · ${esc(d.author)}` : ""}</div>${d.description ? `<p class="muted">${esc(d.description)}</p>` : ""}
+    ${S.changes ? changesHtml() : d.based_on ? `<p class="source">Based on ${esc(d.based_on.file)}</p>` : ""}
+    ${(d.goals || []).length ? `<h3>${icon("i-goal")}Goals<span class="n">${d.goals.length}</span></h3>` + d.goals.map(g => `<div class="goal"><div>${esc(g.text)}</div>${g.metric ? `<div class="nums">${g.baseline != null ? `<span><b>${esc(g.baseline)}</b> now</span>` : ""}${g.target != null ? `<span><b>${esc(g.target)}</b> target</span>` : ""}</div><div class="source">${esc(g.metric)}</div>` : ""}</div>`).join("") : ""}
+    ${notesBlock("open_questions", "Open questions", "i-q")}${notesBlock("assumptions", "Assumptions", "i-q")}${notesBlock("rules", "Rules", "i-rule")}
+    <h3>How to read the map</h3>
+    <div class="legend">${Object.keys(TYPES).map(t => `<span>${glyph(t)}${TYPES[t].label}</span>`).join("")}
+      <span>${lineSample("confirmed")}Confirmed</span><span>${lineSample("assumed")}Assumed</span><span>${lineSample("unknown")}Unknown, hatched</span>
+      <span class="wide"><svg width="20" height="10" aria-hidden="true"><path d="M1 5h18" stroke="#865725" stroke-width="6"/><path d="M1 5h18" stroke="#f8ca65" stroke-width="3.6"/></svg>Flow between steps</span>
+      <span class="wide"><svg width="20" height="10" aria-hidden="true"><path d="M1 5h13" stroke="#1c2735" stroke-width="1.5"/><path d="M13 1.5 19 5l-6 3.5Z" fill="#1c2735"/></svg>Information or an item moves this way: reads, writes, consumes, produces, feeds</span>
+      <span class="wide">${lineSample("confirmed")}A relationship: performs, uses, owns, located at</span>
+      <span class="wide"><svg width="20" height="10" aria-hidden="true"><rect x="1" y="1" width="18" height="8" rx="2" fill="#f8dff5"/></svg>Each row of the same type sits on a shaded band</span></div>`;
+}
+function changesHtml() {
+  const c = S.changes, gone = id => `<span class="ref gone">${esc(c.was[id] || id)}</span>`;
+  const part = (title, html) => html ? `<p class="sub">${title}</p><div class="refs">${html}</div>` : "";
+  const links = [["added", "links added"], ["removed", "links removed"], ["changed", "links changed"]].filter(([, k]) => c[k].length).map(([w, k]) => `${c[k].length} ${w}`);
+  return `<h3>${icon("i-diff")}Changes from ${esc(c.file)}</h3>`
+    + part("New", c.added.filter(id => !c.replaced.some(([, n]) => n === id)).map(refChip).join(""))
+    + part("Replaced", c.replaced.map(([o, n]) => `<span class="pair">${gone(o)}→${refChip(n)}</span>`).join(""))
+    + part("Changed", Object.keys(c.changed).map(refChip).join(""))
+    + part("Removed", c.removed.map(gone).join(""))
+    + (links.length ? `<p class="sub">Links: ${links.join(", ")}</p>` : "");
+}
+function changeNote(id) {
+  const c = S.changes, kind = changeOf(id);
+  if (!kind) return "";
+  const from = c.replaced.filter(([, n]) => n === id).map(([o]) => esc(c.was[o] || o));
+  const text = kind === "changed" ? `Changed: ${c.changed[id].map(f => esc(f.replace(/_/g, " "))).join(", ")}` : from.length ? `Replaces ${from.join(", ")}` : "New in this state";
+  return `<p class="change">${icon("i-diff")}<span>${text} <span class="muted">since ${esc(c.file)}</span></span></p>`;
+}
+// Say what is wrong in the map's own words, with a chip that selects the element to fix.
+function humanError(e) {
+  const els = S.doc.elements, links = S.doc.links || [], name = id => `“${esc(els[id]?.name || id)}”`;
+  let m;
+  if ((m = e.match(/^links\[(\d+)\]\.(from|to): unknown id '(.+)'$/))) {
+    const l = links[m[1]] || {}, other = m[2] === "from" ? l.to : l.from;
+    return [`A ${esc(l.type || "")} link ${m[2] === "from" ? "starts at" : "ends at"} “${esc(m[3])}”, which isn't on the map. Delete the link or add that element.`, els[other] ? other : null];
+  }
+  if ((m = e.match(/^elements\.(.+)\.parent: unknown id '(.+)'$/))) return [`${name(m[1])} is part of “${esc(m[2])}”, which isn't on the map. Change its parent.`, m[1]];
+  if ((m = e.match(/^(rules|assumptions|open_questions)\[(\d+)\]\.applies_to: unknown id '(.+)'$/))) return [`A ${m[1].replace("_", " ").replace(/s$/, "")} points at “${esc(m[3])}”, which isn't on the map.`, null];
+  if ((m = e.match(/^elements\.(.+): parent cycle$/))) return [`${name(m[1])} ends up inside itself through its parents. Change one parent.`, m[1]];
+  if ((m = e.match(/^links\[(\d+)\]: duplicate link/))) { const l = links[m[1]] || {}; return [`The ${esc(l.type)} link from ${name(l.from)} to ${name(l.to)} appears twice. Delete one, or give it a different label.`, els[l.from] ? l.from : null]; }
+  if ((m = e.match(/^links\[\d+\]: '(.+)' can't go from (\w+) '(.+)' to (\w+) '(.+)'$/))) return [`A ${esc(m[1].replace("_", " "))} link can't join ${name(m[3])} (${m[2]}) to ${name(m[5])} (${m[4]}). Delete the link or change its type.`, els[m[3]] ? m[3] : null];
+  if ((m = e.match(/^(.+): '(.*)' is not one of \[(.*)\]$/))) {
+    const id = m[1].match(/^elements\/([^/]+)/)?.[1];
+    return [`${id ? name(id) + " has" : esc(m[1].replace(/\//g, " › ")) + " is"} “${esc(m[2])}”, which isn't allowed. Use one of: ${esc(m[3].replace(/'/g, ""))}.`, els[id] ? id : null];
+  }
+  return [esc(e), Object.keys(els).find(id => e.includes(`'${id}'`) || e.includes(`elements.${id}`)) || null];
+}
+function errList(errors) {
+  return `<ul>${errors.map(e => { const [text, id] = humanError(e); return `<li>${text}${id ? ` ${refChip(id)}` : ""}</li>`; }).join("")}</ul>`;
+}
+function linksOf(id) {
+  return (S.doc.links || []).map((l, i) => [l, i]).filter(([l]) => l.from === id || l.to === id);
+}
+function nodeCard(id) {
+  const e = S.doc.elements[id], st = status(e), t = TYPES[e.type] || TYPES.step;
+  const rel = key => (S.doc[key] || []).filter(n => (n.applies_to || []).includes(id));
+  const ls = linksOf(id);
+  const props = Object.entries(e.properties || {});
+  const children = Object.entries(S.doc.elements).filter(([, c]) => c.parent === id);
+  return `<h2>${esc(e.name)}</h2>
+    <div class="meta">${glyph(e.type, st, 16)}${esc(t.label.replace(/s$/, ""))}${e.kind ? ` · ${esc(e.kind)}` : ""}</div>
+    <div class="statusline">${statusBadge(st)}${e.source ? `<span class="source">from ${esc(e.source)}</span>` : ""}</div>
+    ${confirmActions(st, "el", id)}
+    ${changeNote(id)}
+    ${e.description ? `<p>${esc(e.description)}</p>` : ""}
+    <div class="actions"><button class="btn small ghost" data-focus="${esc(id)}">${icon("i-fit")}Show only this and its links</button></div>
+    ${e.parent && S.doc.elements[e.parent] ? `<h3>Part of</h3><div class="refs">${refChip(e.parent)}</div>` : ""}
+    ${children.length ? `<h3>Contains<span class="n">${children.length}</span></h3><div class="refs">${children.map(([c]) => refChip(c)).join("")}</div>` : ""}
+    ${(e.pain_points || []).length ? `<h3>Pain points<span class="n">${e.pain_points.length}</span></h3>${noteList(e.pain_points, "pain")}` : ""}
+    ${(e.opportunities || []).length ? `<h3>Opportunities<span class="n">${e.opportunities.length}</span></h3>${noteList(e.opportunities, "opp")}` : ""}
+    ${rel("open_questions").length ? `<h3>Open questions</h3>${noteList(rel("open_questions").map(n => n.text), "q")}` : ""}
+    ${rel("rules").length ? `<h3>Rules</h3><ul class="notes">${rel("rules").map(n => `<li>${icon("i-rule")}<span>${esc(n.text)}</span></li>`).join("")}</ul>` : ""}
+    ${ls.length ? `<h3>Links<span class="n">${ls.length}</span></h3><div class="links">${ls.map(([l, i]) => {
+      const out = l.from === id, other = out ? l.to : l.from, o = S.doc.elements[other] || {};
+      return `<button class="linkrow" data-edge="${esc(linkKey(l))}"><span class="lt">${out ? "" : "← "}${esc(l.type.replace("_", " "))}</span><span class="to">${glyph(o.type, status(o), 12)}<span>${esc(o.name || other)}${l.condition ? ` <span class="muted">if ${esc(l.condition)}</span>` : ""}</span></span></button>`;
+    }).join("")}</div>` : ""}
+    ${props.length ? `<h3>Properties</h3><table class="props">${props.map(([k, v]) => `<tr><td>${esc(k.replace(/_/g, " "))}</td><td>${esc(Array.isArray(v) ? v.join(", ") : v)}</td></tr>`).join("")}</table>` : ""}
+    ${(e.tags || []).length ? `<h3>Tags</h3><p class="muted">${e.tags.map(esc).join(", ")}</p>` : ""}
+    <h3>Id</h3><p class="muted">${esc(id)}</p>
+    ${S.mode === "edit" ? `<div class="actions"><button class="btn small" id="editBtn">${icon("i-pencil")}Edit details</button></div>` : ""}`;
+}
+function edgeCard(ed) {
+  const l = S.doc.links[ed.data("index")], st = status(l);
+  return `<div class="meta">${lineSample(st, ed.data("color"))}Link · ${esc(l.type.replace("_", " "))}</div>
+    <h2>${esc(S.doc.elements[l.from]?.name)} <span class="muted">${esc(l.type.replace("_", " "))}</span> ${esc(S.doc.elements[l.to]?.name)}</h2>
+    <div class="statusline">${statusBadge(st)}${l.source ? `<span class="source">from ${esc(l.source)}</span>` : ""}</div>
+    ${confirmActions(st, "link", linkKey(l))}
+    ${l.condition ? `<h3>Condition</h3><p>${esc(l.condition)}</p>` : ""}${l.label ? `<h3>Label</h3><p>${esc(l.label)}</p>` : ""}
+    <h3>From and to</h3><div class="refs">${refChip(l.from)}${refChip(l.to)}</div>
+    ${(l.pain_points || []).length ? `<h3>Pain points</h3>${noteList(l.pain_points, "pain")}` : ""}
+    ${(l.opportunities || []).length ? `<h3>Opportunities</h3>${noteList(l.opportunities, "opp")}` : ""}
+    ${Object.keys(l.properties || {}).length ? `<h3>Properties</h3><table class="props">${Object.entries(l.properties).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>` : ""}
+    ${S.mode === "edit" ? `<div class="actions"><button class="btn small" id="editBtn">${icon("i-pencil")}Edit details</button></div>` : ""}`;
+}
+function field(name, value, kind = "input", list) {
+  const label = name[0].toUpperCase() + name.slice(1).replace(/_/g, " ");
+  if (kind === "select") return `<label class="f">${label}<select class="f-input" data-k="${name}">${list.map(([v, t]) => `<option value="${esc(v)}" ${v === (value || "") ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+  if (kind === "textarea") return `<label class="f">${label} <span class="muted">(one per line)</span><textarea class="f-input" data-k="${name}">${esc((value || []).join("\n"))}</textarea></label>`;
+  return `<label class="f">${label}<input class="f-input" data-k="${name}" value="${esc(value)}"></label>`;
+}
+const statusOptions = [["", "Assumed (not set)"], ["confirmed", "Confirmed"], ["assumed", "Assumed"], ["unknown", "Unknown"]];
+function nodeForm(id) {
+  const e = S.doc.elements[id];
+  return `<h2>${esc(e.name)}</h2><div class="meta">${glyph(e.type, status(e), 16)}Editing</div>
+    <label class="f">Id<input class="f-input" value="${esc(id)}" disabled></label>
+    ${field("name", e.name)}${field("type", e.type, "select", Object.keys(TYPES).map(t => [t, t]))}${field("kind", e.kind)}
+    ${field("status", e.status, "select", statusOptions)}
+    ${field("parent", e.parent, "select", [["", "None"], ...Object.entries(S.doc.elements).filter(([i]) => i !== id).map(([i, x]) => [i, x.name || i])])}
+    ${field("description", e.description)}${field("source", e.source)}
+    ${field("pain_points", e.pain_points, "textarea")}${field("opportunities", e.opportunities, "textarea")}
+    <div class="actions"><button class="btn small primary" id="doneBtn">${icon("i-check")}Done</button></div>`;
+}
+function edgeForm(ed) {
+  const l = S.doc.links[ed.data("index")];
+  const allowed = Object.keys(LINK_RULES).filter(t => linkAllowed(t, l.from, l.to));
+  return `<h2>${esc(S.doc.elements[l.from]?.name)} to ${esc(S.doc.elements[l.to]?.name)}</h2><div class="meta">Editing link</div>
+    ${field("type", l.type, "select", allowed.map(t => [t, t.replace("_", " ")]))}${field("label", l.label)}${field("condition", l.condition)}
+    ${field("status", l.status, "select", statusOptions)}${field("source", l.source)}
+    <div class="actions"><button class="btn small primary" id="doneBtn">${icon("i-check")}Done</button></div>`;
+}
+
+function bindPane() {
+  const p = $("pane");
+  p.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goTo(b.dataset.go));
+  p.querySelectorAll("[data-edge]").forEach(b => b.onclick = () => select(cy.getElementById("e:" + b.dataset.edge), { center: true }));
+  p.querySelectorAll("[data-status]").forEach(b => b.onclick = () => setStatus(b.dataset.kind, b.dataset.ref, b.dataset.status));
+  p.querySelectorAll("[data-focus]").forEach(b => b.onclick = () => focusOn(b.dataset.focus));
+  if ($("editBtn")) $("editBtn").onclick = () => renderPane(true);
+  if ($("doneBtn")) $("doneBtn").onclick = () => renderPane(false);
+  p.querySelectorAll("[data-k]").forEach(input => input.onchange = () => {
+    const t = selected(), k = input.dataset.k;
+    const v = input.tagName === "TEXTAREA" ? input.value.split("\n").map(s => s.trim()).filter(Boolean) : input.value.trim();
+    const obj = t.isNode() ? S.doc.elements[t.id()] : S.doc.links[t.data("index")];
+    if (v === "" || (Array.isArray(v) && !v.length)) delete obj[k]; else obj[k] = v;
+    if (k === "type" && obj.type === "related" && !obj.label) obj.label = "related to";
+    if (k === "name") p.querySelector("h2").textContent = v;
+    changed();
+    const id = t.isNode() ? t.id() : "e:" + linkKey(obj);
+    cy.getElementById(id).select();
+    refresh(); renderKey();
+  });
+}
+function goTo(id) {
+  if (S.tab !== "map") setTab("map");
+  const n = cy.getElementById(id);
+  if (S.focus && !S.focus.has(id)) S.focus = null;
+  if (n.hasClass("off")) { S.hiddenTypes.delete(S.doc.elements[id].type); S.hiddenStatus.delete(status(S.doc.elements[id])); renderKey(); }
+  select(n, { center: true });
+}
+
+// ---------- Edits ----------
+function markDirty(on = true) {
+  S.dirty = on;
+  $("dirty").classList.toggle("on", on);
+  $("save").disabled = !on;
+}
+// Every change keeps the map as it was before it, so Undo and Cmd+Z can step back.
+let past = [], snap = "";
+function changed(undone = false) {
+  if (!undone) past.push(snap);
+  snap = JSON.stringify(S.doc);
+  $("undo").disabled = !past.length;
+  markDirty(); const r = sync(); if (r.structure) runLayout(true); else routeEdges(); renderKey(); renderCounts(); if (S.tab === "review") renderReview(false);
+}
+function undo() {
+  if (!past.length) return;
+  S.doc = JSON.parse(past.pop());
+  changed(true);
+  select(selected());
+  toast("Undone");
+}
+const UNDO = [{ label: "Undo", run: undo }];
+
+function setStatus(kind, ref, st) {
+  const obj = kind === "el" ? S.doc.elements[ref] : (S.doc.links || []).find(l => linkKey(l) === ref);
+  if (!obj) return;
+  obj.status = st;
+  flash(cy.getElementById(kind === "el" ? ref : "e:" + ref));
+  const row = document.querySelector(`.rwrap[data-row="${CSS.escape(kind + ":" + ref)}"]`);
+  const finish = () => { changed(); if (selected().length) renderPane(); };
+  if (row && st === "confirmed") { row.classList.add("gone"); setTimeout(finish, REDUCED ? 0 : 320); } else finish();
+  toast(`${kind === "el" ? esc(obj.name) : "Link"} marked ${st}`, UNDO, 5000);
+}
+
+function linkAllowed(type, from, to) {
+  const [a, b] = LINK_RULES[type], ft = S.doc.elements[from]?.type, tt = S.doc.elements[to]?.type;
+  return (!a || a.includes(ft)) && (!b || b.includes(tt));
+}
+
+function startLink() {
+  if (S.linkFrom !== null) return cancelLink();
+  select(null); // a selection fades everything else, and those are the elements to choose from
+  S.linkFrom = "";
+  $("link").classList.add("primary");
+  hint("Click the element the link starts from");
+}
+function cancelLink() {
+  cy.$(".source").removeClass("source");
+  S.linkFrom = null; $("link").classList.remove("primary"); hint(""); closePop();
+}
+function pickLinkEnd(node) {
+  if (!S.linkFrom) { S.linkFrom = node.id(); node.addClass("source"); hint("Now click the element it goes to"); return; }
+  const from = S.linkFrom, to = node.id();
+  const types = Object.keys(LINK_RULES).filter(t => linkAllowed(t, from, to));
+  const pos = node.renderedPosition(), box = $("graph").getBoundingClientRect();
+  openPop(box.left + pos.x + 16, box.top + pos.y, `<h3>${esc(S.doc.elements[from].name)} to ${esc(S.doc.elements[to].name)}</h3>
+    <div class="linklist">${types.map(t => `<button data-lt="${t}"><span>${esc(t.replace("_", " "))}</span><small>${t === "related" ? "needs a label" : ""}</small></button>`).join("")}</div>`,
+    pop => pop.querySelectorAll("[data-lt]").forEach(b => b.onclick = () => {
+      const link = { from, to, type: b.dataset.lt };
+      if (link.type === "related") link.label = "related to";
+      if ((S.doc.links || []).some(l => linkKey(l) === linkKey(link))) { toast("That link already exists"); return cancelLink(); }
+      (S.doc.links ||= []).push(link);
+      cancelLink(); changed();
+      const ed = cy.getElementById("e:" + linkKey(link));
+      select(ed);
+      if (link.type === "related") renderPane(true);
+    }));
+}
+
+function addElement() {
+  let type = "step";
+  const b = $("add").getBoundingClientRect();
+  openPop(b.left, b.top - 14, `<h3>New element</h3><div class="typegrid">${Object.keys(TYPES).map(t => `<button data-t="${t}" aria-pressed="${t === type}">${glyph(t)}${TYPES[t].label.replace(/s$/, "")}</button>`).join("")}</div>
+    <label class="f">Name<input class="f-input" id="newName" placeholder="For example: Approve refund"></label>
+    <div class="row"><button class="btn small primary" id="newGo" disabled>${icon("i-plus")}Add to map</button><button class="btn small ghost" id="newCancel">Cancel</button></div>`, pop => {
+    pop.querySelectorAll("[data-t]").forEach(x => x.onclick = () => { type = x.dataset.t; pop.querySelectorAll("[data-t]").forEach(y => y.setAttribute("aria-pressed", y === x)); $("newName").focus(); });
+    const name = $("newName"), go = $("newGo");
+    name.oninput = () => go.disabled = !name.value.trim();
+    name.onkeydown = e => { if (e.key === "Enter" && name.value.trim()) go.click(); };
+    $("newCancel").onclick = closePop;
+    go.onclick = () => {
+      const nm = name.value.trim();
+      let id = nm.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/^(?=[^a-z])/, "x-") || "element";
+      for (let n = 2; S.doc.elements[id]; n++) id = id.replace(/-\d+$/, "") + "-" + n;
+      S.doc.elements[id] = { type, name: nm };
+      closePop(); changed();
+      const node = cy.getElementById(id);
+      select(node); renderPane(true);
+      setTimeout(() => { // once the layout settles: if the new element landed out of view, show the whole map, so it can be linked
+        const b = node.renderedBoundingBox();
+        if (b.x1 < 0 || b.y1 < 0 || b.x2 > cy.width() || b.y2 > cy.height()) $("fit").click();
+      }, 2 * MOVE + 80);
+    };
+    setTimeout(() => name.focus(), 30);
+  }, "bottom left", true);
+}
+
+function deleteSelected() {
+  const t = selected();
+  if (!t.length || S.mode !== "edit") return;
+  if (t.isNode()) {
+    const id = t.id(), name = S.doc.elements[id].name;
+    delete S.doc.elements[id];
+    S.doc.links = (S.doc.links || []).filter(l => l.from !== id && l.to !== id);
+    Object.values(S.doc.elements).forEach(e => { if (e.parent === id) delete e.parent; });
+    ["rules", "assumptions", "open_questions"].forEach(k => (S.doc[k] || []).forEach(n => {
+      if (n.applies_to) n.applies_to = n.applies_to.filter(x => x !== id);
+      if (n.applies_to && !n.applies_to.length) delete n.applies_to;
+    }));
+    toast(`Deleted ${esc(name)}`, UNDO, 6000);
+  } else {
+    S.doc.links.splice(t.data("index"), 1);
+    toast("Deleted link", UNDO, 6000);
+  }
+  changed(); select(null);
+}
+
+// ---------- Map key ----------
+function renderKey() {
+  const els = Object.values(S.doc.elements), links = S.doc.links || [];
+  const count = f => els.filter(f).length;
+  const types = Object.keys(TYPES).map(t => [t, count(e => e.type === t)]).filter(([, n]) => n);
+  const html = (S.focus ? `<div class="group"><button class="chip note" style="--tone:#12375a" id="unfocus" aria-pressed="true" title="Show the whole map again (Esc)">${icon("i-fit")}Focused on ${esc(S.focusName)}${icon("i-close")}</button></div>` : "")
+    + `<div class="group" role="group" aria-label="Element types">${types.map(([t, n]) => `<button class="chip" data-type="${t}" aria-pressed="${!S.hiddenTypes.has(t)}" title="Show or hide ${TYPES[t].label.toLowerCase()}. Alt-click to show only these.">${glyph(t)}${TYPES[t].label}<span class="n">${n}</span></button>`).join("")}</div>
+    <div class="group" role="group" aria-label="Lines"><button class="chip" id="spell" aria-pressed="${S.spell}" title="Write what every line means on the line itself">${icon("i-verb")}Line names</button></div>
+    <div class="group" role="group" aria-label="Status">${Object.entries(STATUSES).map(([s, label]) => [s, label, count(e => status(e) === s) + links.filter(l => status(l) === s).length]).filter(([, , n]) => n).map(([s, label, n]) => `<button class="chip" data-status-filter="${s}" aria-pressed="${!S.hiddenStatus.has(s)}">${lineSample(s)}${label}<span class="n">${n}</span></button>`).join("")}</div>
+    <div class="group" role="group" aria-label="Highlight">${Object.entries(NOTES).map(([k, [label, ic, color]]) => {
+      const n = k === "chg" ? (S.changes ? S.changes.added.length + Object.keys(S.changes.changed).length : 0) : k === "pain" ? els.reduce((a, e) => a + (e.pain_points || []).length, 0) : k === "opp" ? els.reduce((a, e) => a + (e.opportunities || []).length, 0) : (S.doc.open_questions || []).filter(q => (q.applies_to || []).length).length;
+      return !n ? "" : `<button class="chip note" style="--tone:${color}" data-mark="${k}" aria-pressed="${S.marks.has(k)}" title="${k === "chg" ? `Highlight what this state adds or changes since ${esc(S.changes.file)}` : `Highlight elements with ${label.toLowerCase()}`}">${icon(ic)}${label}<span class="n">${n}</span></button>`;
+    }).join("")}</div>
+    <button class="btn ghost small reset ${S.hiddenTypes.size || S.hiddenStatus.size || S.marks.size || S.focus ? "on" : ""}" id="resetKey">${icon("i-reload")}Show all</button>`;
+  const key = $("key"), sig = html.replace(/aria-pressed="\w+"|<span class="n">\d+<\/span>|reset on|reset /g, "");
+  if (key.dataset.sig === sig) {
+    // Same chips: update in place so their state changes animate.
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    const fresh = tmp.querySelectorAll("button"), live = key.querySelectorAll("button");
+    fresh.forEach((b, i) => {
+      live[i].setAttribute("aria-pressed", b.getAttribute("aria-pressed"));
+      live[i].className = b.className;
+      const n = live[i].querySelector(".n"), m = b.querySelector(".n");
+      if (n && m && n.textContent !== m.textContent) { n.textContent = m.textContent; bump(n); }
+    });
+    return;
+  }
+  key.dataset.sig = sig;
+  key.innerHTML = html;
+  $("key").querySelectorAll("[data-type]").forEach(b => b.onclick = e => {
+    const t = b.dataset.type;
+    if (e.altKey) { S.hiddenTypes = new Set(Object.keys(TYPES).filter(x => x !== t)); }
+    else S.hiddenTypes.has(t) ? S.hiddenTypes.delete(t) : S.hiddenTypes.add(t);
+    afterKey();
+  });
+  $("key").querySelectorAll("[data-status-filter]").forEach(b => b.onclick = () => { const s = b.dataset.statusFilter; S.hiddenStatus.has(s) ? S.hiddenStatus.delete(s) : S.hiddenStatus.add(s); afterKey(); });
+  $("key").querySelectorAll("[data-mark]").forEach(b => b.onclick = () => { const k = b.dataset.mark; S.marks.has(k) ? S.marks.delete(k) : S.marks.add(k); afterKey(); });
+  $("spell").onclick = () => { S.spell = !S.spell; refreshLabels(); renderKey(); };
+  $("resetKey").onclick = () => { S.hiddenTypes.clear(); S.hiddenStatus.clear(); S.marks.clear(); S.focus = null; afterKey(); };
+  if ($("unfocus")) $("unfocus").onclick = () => unfocus();
+}
+function afterKey() {
+  const sel = selected();
+  if (sel.length && sel.hasClass("off")) select(null);
+  refresh(); renderKey();
+}
+
+// ---------- Review ----------
+function renderCounts() {
+  const n = Object.values(S.doc.elements).filter(e => status(e) !== "confirmed").length + (S.doc.links || []).filter(l => status(l) !== "confirmed").length;
+  const c = $("reviewCount");
+  if (c.textContent !== String(n)) { c.textContent = n; c.animate?.([{ transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: REDUCED ? 1 : 260, easing: "cubic-bezier(0.16,1,0.3,1)" }); }
+  c.classList.toggle("hot", n > 0);
+}
+function renderReview(animate = true) {
+  const d = S.doc, sel = selected();
+  const order = { unknown: 0, assumed: 1 };
+  const els = Object.entries(d.elements).filter(([, e]) => status(e) !== "confirmed").sort((a, b) => order[status(a[1])] - order[status(b[1])]);
+  const links = (d.links || []).filter(l => status(l) !== "confirmed" && d.elements[l.from] && d.elements[l.to]);
+  const row = (key, glyphHtml, name, sub, st, kind, ref, isSel) => `<div class="rwrap" data-row="${esc(kind + ":" + ref)}"><div><div class="rrow ${isSel ? "sel" : ""}" data-pick="${esc(key)}">
+    <div class="what">${glyphHtml}<div style="min-width:0"><div class="name">${name}</div><div class="sub">${sub}</div></div></div>
+    <div class="acts">${statusBadge(st)}<button class="btn small" data-status="confirmed" data-kind="${kind}" data-ref="${esc(ref)}">${icon("i-check", "#137738")}Confirm</button>${st !== "unknown" ? `<button class="btn small" data-status="unknown" data-kind="${kind}" data-ref="${esc(ref)}">Unknown</button>` : ""}</div></div></div></div>`;
+  const elRows = els.map(([id, e]) => row(id, glyph(e.type, status(e), 18), esc(e.name), `${esc((TYPES[e.type]?.label || "").replace(/s$/, ""))}${e.kind ? " · " + esc(e.kind) : ""}${e.source ? " · from " + esc(e.source) : " · no source"}`, status(e), "el", id, sel.length && sel.id() === id));
+  const linkRows = links.map(l => row("e:" + linkKey(l), lineSample(status(l), LINK_COLOR[l.type] || "#6b7682"), `${esc(d.elements[l.from].name)} <span class="muted">${esc(l.type.replace("_", " "))}</span> ${esc(d.elements[l.to].name)}`, l.source ? "from " + esc(l.source) : "no source", status(l), "link", linkKey(l), sel.length && sel.id() === "e:" + linkKey(l)));
+  const all = [...elRows, ...linkRows];
+  const notes = (key, title, lead, ic, color) => (d[key] || []).length ? `<h2>${title}<span class="n">${d[key].length}</span></h2><p class="lead">${lead}</p><div class="rows">${d[key].map(n => `<div class="noterow"><div style="display:flex;gap:8px">${icon(ic, color)}<span>${esc(n.text)}</span></div>${(n.applies_to || []).length ? `<div class="refs" style="margin-left:24px">${n.applies_to.map(refChip).join("")}</div>` : ""}</div>`).join("")}</div>` : "";
+  const pains = Object.entries(d.elements).filter(([, e]) => (e.pain_points || []).length || (e.opportunities || []).length);
+  swap($("review"), `<h2>Unconfirmed facts<span class="n">${all.length}</span></h2>
+    <p class="lead">Facts an AI or a document suggested. Confirm the ones the room agrees with; mark the ones nobody knows as unknown.</p>
+    <div class="rows">${all.join("") || `<div class="done">${icon("i-check", "#137738")} Every element and link is confirmed.</div>`}</div>
+    ${notes("open_questions", "Open questions", "Questions to answer before the map is complete.", "i-q", "#2063b0")}
+    ${notes("assumptions", "Assumptions", "Things the map takes as given.", "i-q", "#545f6c")}
+    ${pains.length ? `<h2>Pain points and opportunities</h2><p class="lead">Where the process hurts, and ideas to fix it.</p><div class="rows">${pains.map(([id, e]) => `<div class="noterow"><div class="refs" style="margin:0 0 6px">${refChip(id)}</div>${(e.pain_points || []).length ? noteList(e.pain_points, "pain") : ""}${(e.opportunities || []).length ? `<div style="margin-top:6px">${noteList(e.opportunities, "opp")}</div>` : ""}</div>`).join("")}</div>` : ""}`, animate);
+  const r = $("review");
+  r.querySelectorAll("[data-pick]").forEach(x => x.onclick = e => { if (e.target.closest("button")) return; select(cy.getElementById(x.dataset.pick)); });
+  r.querySelectorAll("[data-status]").forEach(b => b.onclick = () => setStatus(b.dataset.kind, b.dataset.ref, b.dataset.status));
+  r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goTo(b.dataset.go));
+}
+
+// ---------- Tabs, mode, chrome ----------
+function moveInk(container, active, ink) {
+  const a = active.getBoundingClientRect(), c = container.getBoundingClientRect();
+  ink.style.width = a.width + "px";
+  ink.style.transform = `translateX(${a.left - c.left}px)`;
+}
+function setTab(tab) {
+  S.tab = tab;
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === tab));
+  moveInk(document.querySelector(".tabs"), document.querySelector(`.tab[data-tab="${tab}"]`), $("tabInk"));
+  $("mapView").hidden = $("mapView").inert = tab !== "map";
+  $("reviewView").hidden = $("reviewView").inert = tab !== "review";
+  $("key").style.setProperty("--key-h", $("key").offsetHeight + "px");
+  $("key").classList.toggle("away", tab !== "map");
+  if (tab === "review") renderReview();
+  else requestAnimationFrame(() => cy.resize());
+}
+function setMode(mode) {
+  S.mode = mode;
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+  $("tools").hidden = $("tools").inert = mode !== "edit";
+  cy.autoungrabify(mode !== "edit");
+  if (mode !== "edit") { cancelLink(); closePop(); }
+  if (S.doc && selected().length) renderPane();
+}
+function hint(text) {
+  const h = $("hint");
+  if (text) { h.textContent = text; h.classList.add("on"); } else h.classList.remove("on");
+}
+function toast(html, actions = [], ms = 2600) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.setAttribute("role", "status");
+  t.innerHTML = `<span>${html}</span>` + actions.map((a, i) => `<button class="btn small ${a.primary ? "primary" : ""}" data-i="${i}">${esc(a.label)}</button>`).join("");
+  const close = () => { t.classList.add("out"); setTimeout(() => t.remove(), 220); };
+  t.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { close(); actions[b.dataset.i].run(); });
+  $("toasts").append(t);
+  if (ms) setTimeout(close, ms);
+  return close;
+}
+let popClose = null;
+function openPop(x, y, html, bind, origin = "top left", above = false) {
+  closePop(true);
+  const p = document.createElement("div");
+  p.className = "pop"; p.style.setProperty("--origin", origin);
+  p.innerHTML = html;
+  document.body.append(p);
+  const r = p.getBoundingClientRect();
+  p.style.left = Math.min(x, innerWidth - r.width - 12) + "px";
+  p.style.top = Math.max(12, Math.min(above ? y - r.height : y, innerHeight - r.height - 12)) + "px";
+  bind(p);
+  popClose = () => { p.classList.add("out"); setTimeout(() => p.remove(), 150); };
+}
+function closePop() { if (popClose) { popClose(); popClose = null; } }
+
+// ---------- Load, save, live reload ----------
+async function save() {
+  if (!S.dirty || $("unreadable")) return;
+  const btn = $("save");
+  btn.classList.add("busy"); btn.innerHTML = `${icon("i-reload")}Saving`; bump(btn);
+  const layout = { _layout: LAYOUT, _orient: S.orient, ...Object.fromEntries(cy.nodes().filter(n => !n.isParent() && !n.hasClass("leaving")).map(n => [n.id(), { x: Math.round(n.position().x), y: Math.round(n.position().y) }])) };
+  try {
+    const res = await fetch("api", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ doc: S.doc, layout, mtime: S.mtime }) });
+    const body = await res.json();
+    if (res.ok) {
+      S.mtime = body.mtime; S.errors = []; markDirty(false);
+      if (JSON.stringify(body.changes) !== JSON.stringify(S.changes)) { S.changes = body.changes; sync(); renderKey(); }
+      btn.innerHTML = `${icon("i-check")}Saved`; bump(btn);
+      setTimeout(() => { btn.innerHTML = `${icon("i-save")}Save`; bump(btn); }, 1400);
+      toast(body.changed ? `Saved ${esc(body.saved)}` : "Saved the layout; the map itself had no changes");
+      if (!selected().length) renderPane();
+    } else if (res.status === 409) {
+      btn.innerHTML = `${icon("i-save")}Save`;
+      showStale();
+    } else {
+      btn.innerHTML = `${icon("i-save")}Save`;
+      S.errors = body.errors;
+      select(null);
+      toast(`Not saved: ${plural(body.errors.length, "problem")} listed on the right`);
+    }
+  } catch {
+    btn.innerHTML = `${icon("i-save")}Save`;
+    toast("Not saved: the viewer server isn't running. Start it again with ontokit view.");
+  }
+  btn.classList.remove("busy");
+}
+let staleShown = false;
+function showStale() {
+  if (staleShown) return;
+  staleShown = true;
+  const b = document.createElement("div");
+  b.className = "banner"; b.id = "banner";
+  b.innerHTML = `<span><b>${esc(S.file)}</b> changed on disk. Your unsaved edits can't be saved over it.</span><button class="btn small primary" id="reloadNow">${icon("i-reload")}Reload and discard my edits</button>`;
+  document.querySelector("main").append(b);
+  $("reloadNow").onclick = () => { b.classList.add("out"); setTimeout(() => b.remove(), 220); staleShown = false; markDirty(false); load(true); };
+}
+
+// While the file can't be read (usually mid-edit), keep the last good map and say so calmly.
+function showUnreadable(problem) {
+  let b = $("unreadable");
+  if (!b) {
+    b = document.createElement("div");
+    b.className = "banner"; b.id = "unreadable"; b.setAttribute("role", "status");
+    document.querySelector("main").append(b);
+  }
+  const first = String(problem).replace(/\s*in "<unicode string>",/g, "").replace(/\s+/g, " ").trim().slice(0, 180);
+  b.innerHTML = `<span><b>${esc(S.file)}</b> can't be read right now, probably because it's mid-edit. ${S.doc ? "This is the last version that worked." : ""} The map reloads by itself once the file is valid again.<br><span class="source">${esc(first)}</span></span>`;
+  $("save").disabled = true;
+}
+function hideUnreadable() {
+  const b = $("unreadable");
+  if (b) { b.id = ""; b.classList.add("out"); setTimeout(() => b.remove(), 220); $("save").disabled = !S.dirty; }
+}
+
+async function load(live = false) {
+  const data = await (await fetch("api")).json();
+  S.file = data.file;
+  if (data.unreadable) { S.mtime = data.mtime; showUnreadable(data.unreadable); return; }
+  hideUnreadable();
+  live = live && !!S.doc; // the first good read after an unreadable start sets the map up from scratch
+  S.doc = data.doc; S.doc.elements ||= {}; S.mtime = data.mtime; S.errors = data.errors; S.file = data.file;
+  S.changes = data.changes; LINK_RULES = data.rules;
+  past = []; snap = JSON.stringify(S.doc); $("undo").disabled = true;
+  $("name").textContent = S.doc.name; document.title = `${S.doc.name} · OntoKit`;
+  $("state").textContent = S.doc.state; $("state").className = "state " + (S.doc.state === "current" ? "current" : "");
+  $("file").textContent = data.file;
+  if (!live) {
+    const els = S.doc.elements;
+    const leaves = Object.keys(els).filter(id => !Object.values(els).some(e => e.parent === id));
+    // Positions saved by an older layout are ignored, so old maps get the new arrangement.
+    const known = data.layout._layout === LAYOUT && leaves.length && leaves.every(id => data.layout[id]);
+    if (known) S.orient = data.layout._orient === "TB" ? "TB" : "LR";
+    setOrientButton();
+    const large = Object.keys(els).length > 40;
+    // A big map opens on its main flow: the key turns the other types back on.
+    if (large && !known) Object.keys(TYPES).forEach(t => t !== "step" && S.hiddenTypes.add(t));
+    renderKey(); cy.resize();
+    sync();
+    if (known) { cy.nodes().forEach(n => { const p = data.layout[n.id()]; if (p) n.position(p); }); cy.nodes().toggleClass("tb", TB()); drawBands(); routeEdges(); fitReadable(false); }
+    else runLayout(false);
+    if (large && !known) toast(`Large map: showing the steps only. Turn on other types in the key.`, [], 5000);
+    if (!MOVE) $("graph").classList.add("ready");
+    else { const z = cy.zoom(); cy.zoom({ level: z * 0.94, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }); $("graph").classList.add("ready");
+      cy.animate({ zoom: { level: z, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } }, { duration: 520, easing: "ease-out-quart" }); }
+  } else {
+    const r = sync({ flashChanged: true });
+    if (r.structure) runLayout(true); else routeEdges();
+    if (selected().length === 0) renderPane();
+    const parts = [r.added && `${r.added} added`, r.changed && `${r.changed} changed`, r.removed && `${r.removed} removed`].filter(Boolean);
+    toast(`Reloaded ${esc(data.file)}${parts.length ? ": " + parts.join(", ") : ""}`);
+  }
+  renderKey(); renderCounts(); renderPane();
+  if (S.tab === "review") renderReview();
+  if (S.errors.length && !live) {
+    const closed = document.body.classList.contains("panel-off");
+    toast(`${plural(S.errors.length, "problem")} in this file. ${closed ? "The side panel lists them." : "See the panel on the right."}`, closed ? [{ label: "Show panel", run: () => setPanel(true) }] : [], closed ? 6000 : 4000);
+  }
+}
+async function poll() {
+  try {
+    const { mtime } = await (await fetch("api/mtime")).json();
+    if (mtime !== S.mtime) { if (S.dirty) showStale(); else await load(true); }
+  } catch { /* server stopped; keep the page as it is */ }
+  setTimeout(poll, 1500);
+}
+
+// ---------- Wiring ----------
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => setTab(t.dataset.tab));
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$("save").onclick = save;
+$("add").onclick = addElement;
+$("link").onclick = startLink;
+$("del").onclick = deleteSelected;
+$("undo").onclick = undo;
+$("relayout").onclick = () => { runLayout(); markDirty(); };
+function setOrientButton() {
+  const b = $("orient"), next = TB() ? "left to right" : "top to bottom";
+  b.setAttribute("aria-label", `Lay the map out ${next}`); b.title = `Lay the map out ${next}`;
+  b.querySelector("svg").style.transform = TB() ? "rotate(90deg)" : "";
+}
+function setPanel(open) {
+  document.body.classList.toggle("panel-off", !open);
+  $("side").inert = !open;
+  const b = $("panel"), say = `${open ? "Hide" : "Show"} the side panel`;
+  b.setAttribute("aria-expanded", open); b.setAttribute("aria-label", say); b.title = `${say} (])`;
+  try { localStorage.setItem("ontokit.panel", open ? "open" : "closed"); } catch {}
+  // Let the map grow or shrink with the panel as it moves, instead of jumping at the end. Timers, not animation
+  // frames: a resize inside a frame clears the canvas after Cytoscape has drawn it, and the map flickers.
+  const end = performance.now() + (REDUCED ? 0 : 460);
+  const tick = setInterval(() => { cy.resize(); if (performance.now() > end) clearInterval(tick); }, 16);
+}
+$("panel").onclick = () => setPanel(document.body.classList.contains("panel-off"));
+$("orient").onclick = () => { S.orient = TB() ? "LR" : "TB"; setOrientButton(); runLayout(true); };
+$("zoomIn").onclick = () => cy.animate({ zoom: { level: cy.zoom() * 1.25, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } }, { duration: REDUCED ? 1 : 200, easing: "ease-out-cubic" });
+$("zoomOut").onclick = () => cy.animate({ zoom: { level: cy.zoom() / 1.25, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } }, { duration: REDUCED ? 1 : 200, easing: "ease-out-cubic" });
+$("fit").onclick = () => fitReadable(true, undefined, null, cy.minZoom()); // the whole map, band titles included
+function focusOn(id) {
+  const n = cy.getElementById(id);
+  S.focus = new Set(n.closedNeighborhood("node").union(n.descendants()).union(n.descendants().neighborhood("node")).union(n.ancestors()).map(x => x.id()));
+  S.focusName = S.doc.elements[id].name;
+  [...S.focus].forEach(i => { S.hiddenTypes.delete(S.doc.elements[i]?.type); });
+  afterKey();
+  fitReadable(true, cy.nodes().filter(m => S.focus.has(m.id()) && !m.isParent()), n.position());
+}
+function unfocus() {
+  S.focus = null; afterKey(); fitReadable(true);
+}
+$("search").oninput = e => { S.query = e.target.value; refresh(); };
+$("search").onkeydown = e => {
+  if (e.key === "Enter") {
+    const q = S.query.trim().toLowerCase();
+    const hit = cy.nodes().filter(n => !n.hasClass("off") && ((S.doc.elements[n.id()]?.name || "").toLowerCase().includes(q) || n.id().includes(q))).first();
+    if (hit.length) goTo(hit.id()); else toast(`Nothing called “${esc(S.query)}”`);
+  }
+  if (e.key === "Escape") { e.target.value = ""; S.query = ""; refresh(); e.target.blur(); }
+};
+document.addEventListener("keydown", e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); save(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key === "z" && !typing) { e.preventDefault(); undo(); return; }
+  if (e.key === "Escape" && popClose) { closePop(); return; }
+  if (typing) return;
+  if (e.key === "/") { e.preventDefault(); $("search").focus(); }
+  else if (e.key === "]") setPanel(document.body.classList.contains("panel-off"));
+  else if (e.key === "Escape") { if (popClose) closePop(); else if (S.linkFrom !== null) cancelLink(); else if (selected().length) select(null); else if (S.focus) unfocus(); }
+  else if ((e.key === "Delete" || e.key === "Backspace") && S.mode === "edit") deleteSelected();
+});
+document.addEventListener("pointerdown", e => { if (popClose && !e.target.closest(".pop, #add")) closePop(); });
+window.onbeforeunload = () => S.dirty || undefined;
+window.onresize = () => { cy.resize(); moveInk(document.querySelector(".tabs"), document.querySelector(".tab[aria-selected=true]"), $("tabInk")); };
+
+initGraph();
+try { if (localStorage.getItem("ontokit.panel") === "closed") { document.body.style.transition = "none"; setPanel(false); requestAnimationFrame(() => (document.body.style.transition = "")); } } catch {}
+setTab("map"); setMode("view");
+load().then(() => setTimeout(poll, 1500));
+</script>
+</body>
+</html>

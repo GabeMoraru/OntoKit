@@ -1,0 +1,325 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/GabeMoraru/ontokit/main/schema.json",
+  "title": "OntoKit ontology",
+  "description": "A map of a process: the people, steps, systems, data, assets, items and locations involved, and how they connect. One file describes one state (such as current or future).",
+  "type": "object",
+  "required": [
+    "ontology",
+    "name",
+    "state",
+    "elements"
+  ],
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x-": {}
+  },
+  "properties": {
+    "ontology": {
+      "type": [
+        "string",
+        "number"
+      ],
+      "description": "Format version this file follows, such as 0.1."
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the process or area this ontology maps."
+    },
+    "state": {
+      "type": "string",
+      "description": "Which state this file describes: current, future, or a label such as future-option-b."
+    },
+    "description": {
+      "type": "string",
+      "description": "Plain-language summary of the process and the file's scope."
+    },
+    "author": {
+      "type": "string",
+      "description": "Who wrote or maintains this file."
+    },
+    "updated": {
+      "type": "string",
+      "description": "Optional date of the last change, as YYYY-MM-DD. Tools don't rely on it; git keeps the history."
+    },
+    "based_on": {
+      "type": "object",
+      "description": "Future files only: the current file this was copied from, and a hash of that file's content when copied. `ontokit validate` warns when the current file's hash no longer matches, meaning this file may be stale.",
+      "required": [
+        "file"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Path of the current file."
+        },
+        "hash": {
+          "type": "string",
+          "description": "The current file's content hash when copied, as printed by `ontokit validate`."
+        }
+      }
+    },
+    "goals": {
+      "type": "array",
+      "description": "Measurable outcomes the work aims for.",
+      "items": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The goal in plain language."
+          },
+          "metric": {
+            "type": "string",
+            "description": "How the goal is measured, with units."
+          },
+          "baseline": {
+            "description": "The metric's value today."
+          },
+          "target": {
+            "description": "The metric's value when the goal is met."
+          },
+          "source": {
+            "$ref": "#/definitions/source"
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "description": "Business rules, policies and constraints the process must follow.",
+      "items": {
+        "$ref": "#/definitions/note"
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "description": "Things taken as true but not confirmed.",
+      "items": {
+        "$ref": "#/definitions/note"
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "description": "Gaps that still need an answer from someone.",
+      "items": {
+        "$ref": "#/definitions/note"
+      }
+    },
+    "elements": {
+      "type": "object",
+      "description": "Everything in the map, keyed by id.",
+      "propertyNames": {
+        "$ref": "#/definitions/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/element"
+      }
+    },
+    "links": {
+      "type": "array",
+      "description": "Connections between elements. Read each as \"from <type> to\".",
+      "items": {
+        "$ref": "#/definitions/link"
+      }
+    }
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "description": "Stable id: lowercase letters, digits and hyphens, starting with a letter. Never change it once set.",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "status": {
+      "type": "string",
+      "description": "How sure we are. confirmed: accepted as fact. assumed: still to be checked. unknown: exists but isn't described yet. A missing status means assumed.",
+      "enum": [
+        "confirmed",
+        "assumed",
+        "unknown"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the information came from, such as an interview or a document."
+    },
+    "properties": {
+      "type": "object",
+      "description": "Free-form details. Use the property conventions in SCHEMA.md where they fit."
+    },
+    "strings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/id",
+          "description": "Id of the source element."
+        },
+        "to": {
+          "$ref": "#/definitions/id",
+          "description": "Id of the target element."
+        },
+        "type": {
+          "type": "string",
+          "description": "performs: actor or system to step. next: step to step. uses: step, actor or system to system or asset. reads/writes: step, system or asset to data. consumes/produces: step to item (input/output). feeds: system, data or asset to system or data (integration). owns: actor to system, data or asset. located_at: any to location. related: any to any, needs a label.",
+          "enum": [
+            "performs",
+            "next",
+            "uses",
+            "reads",
+            "writes",
+            "consumes",
+            "produces",
+            "feeds",
+            "owns",
+            "located_at",
+            "related"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "description": "Short text shown on the link."
+        },
+        "condition": {
+          "type": "string",
+          "description": "On next links: when this branch is taken. Next links from one step with conditions mean one path; without conditions they run in parallel."
+        },
+        "status": {
+          "$ref": "#/definitions/status"
+        },
+        "source": {
+          "$ref": "#/definitions/source"
+        },
+        "properties": {
+          "$ref": "#/definitions/properties"
+        },
+        "pain_points": {
+          "$ref": "#/definitions/strings",
+          "description": "Problems with this connection today."
+        },
+        "opportunities": {
+          "$ref": "#/definitions/strings",
+          "description": "Ideas for improving this connection."
+        }
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "related"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "label"
+        ]
+      }
+    },
+    "note": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "The note in plain language."
+        },
+        "applies_to": {
+          "type": "array",
+          "description": "Ids of the elements this note is about.",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "source": {
+          "$ref": "#/definitions/source"
+        }
+      }
+    },
+    "element": {
+      "type": "object",
+      "required": [
+        "type",
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "actor: a person, team, role or outside party. step: an activity, decision, trigger, outcome or process. system: software, a channel, an automation or an AI agent. data: a specific store of information. asset: physical equipment. item: the unit of work that moves through the process. location: a place.",
+          "enum": [
+            "actor",
+            "step",
+            "system",
+            "data",
+            "asset",
+            "item",
+            "location"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name."
+        },
+        "description": {
+          "type": "string",
+          "description": "Plain-language detail."
+        },
+        "kind": {
+          "type": "string",
+          "description": "Free-text subtype, such as team, decision or forklift."
+        },
+        "parent": {
+          "$ref": "#/definitions/id",
+          "description": "Id of the element this one belongs to, for processes, swimlanes, teams and parts."
+        },
+        "status": {
+          "$ref": "#/definitions/status"
+        },
+        "source": {
+          "$ref": "#/definitions/source"
+        },
+        "tags": {
+          "$ref": "#/definitions/strings",
+          "description": "Free-text labels."
+        },
+        "properties": {
+          "$ref": "#/definitions/properties"
+        },
+        "pain_points": {
+          "$ref": "#/definitions/strings",
+          "description": "Problems with this element today."
+        },
+        "opportunities": {
+          "$ref": "#/definitions/strings",
+          "description": "Ideas for improving this element."
+        },
+        "replaces": {
+          "type": "array",
+          "description": "Future files only: ids of current elements this one replaces, for renames and splits.",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        }
+      }
+    }
+  }
+}

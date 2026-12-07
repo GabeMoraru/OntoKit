@@ -1,0 +1,194 @@
+# yaml-language-server: $schema=../../schema.json
+# Current state of a small online store's order fulfillment.
+ontology: 0.1
+name: Order fulfillment
+state: current
+description: How an online order gets from checkout to the customer's door today.
+author: Example
+updated: 2026-12-06
+
+goals:
+  - text: Ship orders faster
+    metric: hours from checkout to dispatch
+    baseline: 30
+    target: 8
+  - text: Stop selling items that are out of stock
+    metric: backorders per month
+    baseline: 45
+    target: 5
+
+rules:
+  - text: Orders placed before 2pm ship the same day
+    applies_to: [pack-and-ship]
+  - text: Customer addresses are personal data and stay in approved systems
+    applies_to: [orders-db, stock-sheet]
+
+assumptions:
+  - text: Order volume stays around 400 a day
+open_questions:
+  - text: Does the carrier offer an API on our current plan?
+    applies_to: [carrier-portal]
+  - text: How are returns handled today?
+    applies_to: [handle-returns]
+
+elements:
+  # People
+  customer:
+    type: actor
+    name: Customer
+    kind: role
+    status: confirmed
+    properties: { boundary: external }
+  ops-team:
+    type: actor
+    name: Operations team
+    kind: team
+    status: confirmed
+    properties: { headcount: 2 }
+  warehouse-team:
+    type: actor
+    name: Warehouse team
+    kind: team
+    status: confirmed
+    properties: { headcount: 6 }
+
+  # Process
+  fulfillment:
+    type: step
+    name: Fulfill order
+    kind: process
+    status: confirmed
+  order-placed:
+    type: step
+    name: Order placed
+    kind: trigger
+    parent: fulfillment
+    status: confirmed
+  copy-orders:
+    type: step
+    name: Copy orders into stock sheet
+    kind: task
+    parent: fulfillment
+    status: confirmed
+    source: Interview with operations lead
+    properties: { automation: manual, rule_based: full, frequency: twice daily, handling_time: 90m }
+    pain_points: [Copy errors cause wrong stock counts, Orders wait up to half a day]
+  check-stock:
+    type: step
+    name: Check stock
+    kind: decision
+    parent: fulfillment
+    status: confirmed
+    properties: { automation: manual, human_role: decide }
+  pick-order:
+    type: step
+    name: Pick order
+    kind: task
+    parent: fulfillment
+    status: confirmed
+    properties: { automation: manual, volume: 400/day, error_rate: 3% }
+    pain_points: [Printed pick lists go out of date within the hour]
+  pack-and-ship:
+    type: step
+    name: Pack and ship
+    kind: task
+    parent: fulfillment
+    status: confirmed
+    properties: { automation: manual, handling_time: 6m }
+  notify-backorder:
+    type: step
+    name: Email customer about delay
+    kind: task
+    parent: fulfillment
+    status: confirmed
+    properties: { automation: manual }
+  order-shipped:
+    type: step
+    name: Order shipped
+    kind: outcome
+    parent: fulfillment
+    status: confirmed
+  handle-returns:
+    type: step
+    name: Handle returns
+    kind: process
+    status: unknown
+
+  # Systems and data
+  shop:
+    type: system
+    name: Online shop
+    kind: app
+    status: confirmed
+    properties: { deployment: saas, access: api, auth: api_key, sandbox: true }
+  email:
+    type: system
+    name: Email
+    kind: channel
+  carrier-portal:
+    type: system
+    name: Carrier portal
+    kind: app
+    status: confirmed
+    properties: { boundary: external, access: ui_only }
+    pain_points: [Labels are created by retyping each address]
+  orders-db:
+    type: data
+    name: Orders
+    status: confirmed
+    properties: { sensitivity: confidential, pii: true, quality: good }
+  stock-sheet:
+    type: data
+    name: Stock spreadsheet
+    status: confirmed
+    properties: { quality: poor, structured: semi, refresh: manual }
+    pain_points: [Several people edit it at once]
+
+  # Physical things and places
+  order:
+    type: item
+    name: Order
+    status: confirmed
+    properties: { states: [placed, picked, shipped, backordered] }
+  parcel:
+    type: item
+    name: Parcel
+  label-printer:
+    type: asset
+    name: Label printer
+  warehouse:
+    type: location
+    name: Warehouse
+    status: confirmed
+
+links:
+  - { from: customer, to: order-placed, type: performs, status: confirmed }
+  - { from: order-placed, to: copy-orders, type: next, status: confirmed }
+  - { from: copy-orders, to: check-stock, type: next, status: confirmed }
+  - { from: check-stock, to: pick-order, type: next, condition: in stock, status: confirmed }
+  - { from: check-stock, to: notify-backorder, type: next, condition: out of stock, status: confirmed }
+  - { from: pick-order, to: pack-and-ship, type: next, status: confirmed }
+  - { from: pack-and-ship, to: order-shipped, type: next, status: confirmed }
+
+  - { from: ops-team, to: copy-orders, type: performs, status: confirmed, properties: { raci: responsible } }
+  - { from: ops-team, to: check-stock, type: performs, status: confirmed, properties: { raci: responsible } }
+  - { from: ops-team, to: notify-backorder, type: performs, status: confirmed, properties: { raci: responsible } }
+  - { from: warehouse-team, to: pick-order, type: performs, status: confirmed, properties: { raci: responsible } }
+  - { from: warehouse-team, to: pack-and-ship, type: performs, status: confirmed, properties: { raci: responsible } }
+
+  - { from: shop, to: orders-db, type: writes, status: confirmed }
+  - { from: copy-orders, to: orders-db, type: reads, status: confirmed, properties: { method: manual, mode: manual } }
+  - { from: copy-orders, to: stock-sheet, type: writes, status: confirmed, properties: { method: manual, mode: manual } }
+  - { from: check-stock, to: stock-sheet, type: reads, status: confirmed }
+  - { from: notify-backorder, to: email, type: uses }
+  - { from: pack-and-ship, to: carrier-portal, type: uses, status: confirmed }
+  - { from: pack-and-ship, to: label-printer, type: uses }
+
+  - { from: order-placed, to: order, type: produces, status: confirmed }
+  - { from: pick-order, to: order, type: consumes, status: confirmed }
+  - { from: pack-and-ship, to: parcel, type: produces }
+
+  - { from: ops-team, to: stock-sheet, type: owns, status: confirmed }
+  - { from: ops-team, to: orders-db, type: owns, status: confirmed }
+  - { from: warehouse-team, to: warehouse, type: located_at, status: confirmed }
+  - { from: label-printer, to: warehouse, type: located_at }

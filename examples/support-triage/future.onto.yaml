@@ -1,0 +1,142 @@
+# yaml-language-server: $schema=../../schema.json
+# Proposed future state: an AI agent triages tickets and drafts answers for review.
+ontology: 0.1
+name: Support ticket triage
+state: future
+description: An AI agent triages every ticket as it arrives and drafts answers that a support agent reviews.
+author: Example
+updated: 2026-12-06
+based_on: { file: current.onto.yaml, hash: ca724bee2cf4 }
+
+goals:
+  - text: Answer customers faster
+    metric: hours to first response
+    baseline: 18
+    target: 2
+
+rules:
+  - text: Billing and refund tickets are always handled by a person
+    applies_to: [triage, answer-ticket]
+
+assumptions:
+  - text: The help desk API allows tagging and drafting replies
+    applies_to: [help-desk]
+open_questions:
+  - text: What share of tickets can be answered from the knowledge base?
+    applies_to: [knowledge-base]
+
+elements:
+  customer:
+    type: actor
+    name: Customer
+    kind: role
+    status: confirmed
+    properties: { boundary: external }
+  support-agent:
+    type: actor
+    name: Support agent
+    kind: role
+    status: confirmed
+    properties: { headcount: 5 }
+  support-lead:
+    type: actor
+    name: Support lead
+    kind: person
+    status: confirmed
+
+  support:
+    type: step
+    name: Handle support request
+    kind: process
+    status: confirmed
+  ticket-received:
+    type: step
+    name: Ticket received
+    kind: trigger
+    parent: support
+    status: confirmed
+  triage:
+    type: step
+    name: Triage ticket
+    kind: decision
+    parent: support
+    properties: { automation: automated, human_role: none, wait_time: 1m }
+  answer-ticket:
+    type: step
+    name: Answer ticket
+    kind: task
+    parent: support
+    properties: { automation: partial, human_role: approve, handling_time: 4m }
+  escalate:
+    type: step
+    name: Escalate to engineering
+    kind: task
+    parent: support
+    properties: { automation: partial, human_role: review }
+  ticket-solved:
+    type: step
+    name: Ticket solved
+    kind: outcome
+    parent: support
+    status: confirmed
+
+  email:
+    type: system
+    name: Support email
+    kind: channel
+    status: confirmed
+  help-desk:
+    type: system
+    name: Help desk
+    kind: app
+    status: confirmed
+    properties: { deployment: saas, access: api, auth: oauth }
+  issue-tracker:
+    type: system
+    name: Issue tracker
+    kind: app
+    properties: { deployment: saas, access: api }
+  triage-agent:
+    type: system
+    name: Triage agent
+    kind: ai-agent
+    description: Reads each new ticket, sets category and priority, and drafts a reply from the knowledge base.
+  knowledge-base:
+    type: data
+    name: Knowledge base articles
+    properties: { quality: good, structured: semi }
+    opportunities: [Agent flags articles that keep failing to answer tickets]
+
+  ticket:
+    type: item
+    name: Ticket
+    status: confirmed
+    properties: { states: [new, triaged, open, pending, solved] }
+
+links:
+  - { from: customer, to: ticket-received, type: performs, status: confirmed }
+  - { from: ticket-received, to: triage, type: next, status: confirmed }
+  - { from: triage, to: answer-ticket, type: next, condition: question or how-to, status: confirmed }
+  - { from: triage, to: escalate, type: next, condition: bug, status: confirmed }
+  - { from: answer-ticket, to: ticket-solved, type: next, status: confirmed }
+  - { from: escalate, to: ticket-solved, type: next, status: confirmed }
+
+  - { from: triage-agent, to: triage, type: performs }
+  - { from: triage-agent, to: answer-ticket, type: performs, label: drafts reply }
+  - { from: support-agent, to: answer-ticket, type: performs, properties: { raci: accountable } }
+  - { from: triage-agent, to: escalate, type: performs, label: drafts issue }
+  - { from: support-agent, to: escalate, type: performs, properties: { raci: accountable } }
+  - { from: support-lead, to: triage, type: performs, status: confirmed, properties: { raci: accountable } }
+
+  - { from: email, to: help-desk, type: feeds, status: confirmed, properties: { method: email, mode: realtime } }
+  - { from: help-desk, to: triage-agent, type: feeds, label: new tickets, properties: { method: api, mode: realtime } }
+  - { from: triage-agent, to: knowledge-base, type: reads }
+  - { from: triage-agent, to: help-desk, type: uses, properties: { method: api } }
+  - { from: escalate, to: issue-tracker, type: uses, properties: { method: api } }
+
+  - { from: ticket-received, to: ticket, type: produces, status: confirmed }
+  - { from: triage, to: ticket, type: consumes, status: confirmed }
+
+  - { from: support-lead, to: help-desk, type: owns, status: confirmed }
+  - { from: support-lead, to: knowledge-base, type: owns, status: confirmed }
+  - { from: support-lead, to: triage-agent, type: owns }

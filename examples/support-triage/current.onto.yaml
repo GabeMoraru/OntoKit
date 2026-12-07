@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=../../schema.json
+# Current state of customer support for a software company.
+ontology: 0.1
+name: Support ticket triage
+state: current
+description: How customer questions get from the inbox to an answer today.
+author: Example
+updated: 2026-12-06
+
+goals:
+  - text: Answer customers faster
+    metric: hours to first response
+    baseline: 18
+    target: 2
+
+rules:
+  - text: Billing and refund tickets are always handled by a person
+    applies_to: [triage, answer-ticket]
+
+open_questions:
+  - text: What share of tickets can be answered from the knowledge base?
+    applies_to: [knowledge-base]
+
+elements:
+  customer:
+    type: actor
+    name: Customer
+    kind: role
+    status: confirmed
+    properties: { boundary: external }
+  support-agent:
+    type: actor
+    name: Support agent
+    kind: role
+    status: confirmed
+    properties: { headcount: 5 }
+  support-lead:
+    type: actor
+    name: Support lead
+    kind: person
+    status: confirmed
+
+  support:
+    type: step
+    name: Handle support request
+    kind: process
+    status: confirmed
+  ticket-received:
+    type: step
+    name: Ticket received
+    kind: trigger
+    parent: support
+    status: confirmed
+  triage:
+    type: step
+    name: Triage ticket
+    kind: decision
+    parent: support
+    status: confirmed
+    source: Interview with support lead
+    properties: { automation: manual, human_role: decide, rule_based: partial, input_structure: unstructured, volume: 150/day, wait_time: 12h }
+    pain_points: [Tickets sit unread overnight, Categories are applied inconsistently]
+  answer-ticket:
+    type: step
+    name: Answer ticket
+    kind: task
+    parent: support
+    status: confirmed
+    properties: { automation: manual, handling_time: 15m }
+  escalate:
+    type: step
+    name: Escalate to engineering
+    kind: task
+    parent: support
+    status: confirmed
+    properties: { automation: manual }
+  ticket-solved:
+    type: step
+    name: Ticket solved
+    kind: outcome
+    parent: support
+    status: confirmed
+
+  email:
+    type: system
+    name: Support email
+    kind: channel
+    status: confirmed
+  help-desk:
+    type: system
+    name: Help desk
+    kind: app
+    status: confirmed
+    properties: { deployment: saas, access: api, auth: oauth }
+  issue-tracker:
+    type: system
+    name: Issue tracker
+    kind: app
+    properties: { deployment: saas, access: api }
+  knowledge-base:
+    type: data
+    name: Knowledge base articles
+    status: confirmed
+    properties: { quality: mixed, structured: semi }
+    pain_points: [Many articles are out of date]
+
+  ticket:
+    type: item
+    name: Ticket
+    status: confirmed
+    properties: { states: [new, open, pending, solved] }
+
+links:
+  - { from: customer, to: ticket-received, type: performs, status: confirmed }
+  - { from: ticket-received, to: triage, type: next, status: confirmed }
+  - { from: triage, to: answer-ticket, type: next, condition: question or how-to, status: confirmed }
+  - { from: triage, to: escalate, type: next, condition: bug, status: confirmed }
+  - { from: answer-ticket, to: ticket-solved, type: next, status: confirmed }
+  - { from: escalate, to: ticket-solved, type: next, status: confirmed }
+
+  - { from: support-agent, to: triage, type: performs, status: confirmed, properties: { raci: responsible } }
+  - { from: support-agent, to: answer-ticket, type: performs, status: confirmed, properties: { raci: responsible } }
+  - { from: support-agent, to: escalate, type: performs, status: confirmed, properties: { raci: responsible } }
+  - { from: support-lead, to: triage, type: performs, status: confirmed, properties: { raci: accountable } }
+
+  - { from: email, to: help-desk, type: feeds, status: confirmed, properties: { method: email, mode: realtime } }
+  - { from: answer-ticket, to: knowledge-base, type: reads, status: confirmed }
+  - { from: answer-ticket, to: help-desk, type: uses, status: confirmed }
+  - { from: escalate, to: issue-tracker, type: uses, properties: { method: manual } }
+
+  - { from: ticket-received, to: ticket, type: produces, status: confirmed }
+  - { from: triage, to: ticket, type: consumes, status: confirmed }
+
+  - { from: support-lead, to: help-desk, type: owns, status: confirmed }
+  - { from: support-lead, to: knowledge-base, type: owns, status: confirmed }

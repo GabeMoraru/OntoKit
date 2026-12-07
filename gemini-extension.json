@@ -1,5 +1,5 @@
 {
   "name": "ontokit",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Map business processes as .onto.yaml files: ingest documents, interview people, review assumptions, plan the future state and report."
 }

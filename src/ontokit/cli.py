@@ -1,4 +1,4 @@
-"""Command line: ontokit validate | diff | view."""
+"""Command line: ontokit validate | diff | read | view."""
 import argparse
 import glob
 import os
@@ -59,6 +59,16 @@ def cmd_diff(args):
     return 0
 
 
+def cmd_read(args):
+    from .read import read
+    try:
+        print(read(args.target), end="")
+    except Exception as e:  # invalid file, broken YAML or nothing to read
+        print("\n".join(f"error: {line}" for line in str(e).splitlines()), file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_view(args):
     from .viewer import serve
     return serve(args.file, args.port, not args.no_browser, args.state)
@@ -78,6 +88,10 @@ def main(argv=None):
     p.add_argument("current")
     p.add_argument("future")
     p.set_defaults(func=cmd_diff)
+
+    p = sub.add_parser("read", help="print a plain-language read-out of a file or folder as Markdown")
+    p.add_argument("target")
+    p.set_defaults(func=cmd_read)
 
     p = sub.add_parser("view", help="open a local viewer and editor for a file, or a read-only combined map of a folder")
     p.add_argument("file")

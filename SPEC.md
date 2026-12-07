@@ -11,7 +11,7 @@ AI and automation projects get built on top of existing processes, systems and d
 Four layers. Each one only depends on the layers above it, and anyone can replace the tools with their own.
 
 1. **Format.** A plain-text YAML file (`*.onto.yaml`) that an LLM can write from a conversation and that people can read and review. See [SCHEMA.md](SCHEMA.md) and [schema.json](schema.json).
-2. **CLI.** A small Python package, `ontokit`, with `validate`, `diff` and `view`. Each works on a file; `validate` and `view` also work on a folder of related files.
+2. **CLI.** A small Python package, `ontokit`, with `validate`, `diff`, `read` and `view`. Each works on a file; `validate`, `read` and `view` also work on a folder of related files.
 3. **Skills and plugin.** Agent skills that build and maintain files with a person, packaged as a Claude Code plugin. The skills use the open [Agent Skills](https://agentskills.io) format, so other agents can use them too.
 4. **Viewer.** `ontokit view` serves a local page that draws the map and saves edits back to the same file. Nothing is hosted.
 
@@ -27,8 +27,8 @@ scripts/check_onto.py     the hook's script: validates .onto.yaml files after ed
 SCHEMA.md, schema.json    the format: its guide and its JSON Schema
 examples/                 two current and future pairs, for two areas of one online store
 docs/                     the README's screenshot
-src/ontokit/              the CLI package and the viewer
-tests/                    pytest suite
+src/ontokit/              the CLI package, the read-out and the viewer
+tests/                    pytest suite, and the examples' read-out that a test compares against
 ```
 
 ## How the skills work
@@ -71,13 +71,14 @@ tests/                    pytest suite
 | Viewer | Local server from Python's standard library, one HTML page, Cytoscape.js and dagre bundled. Positions are saved to `<name>.layout.yaml`. A file with `based_on` shows what it adds, replaces, changes and removes against that file, using `changes()` from `core.py`. The link rules come from the server, so the page and `ontokit validate` agree. | No build step, no hosting, and the YAML file stays the single source of truth. |
 | Viewer layout | The steps form a spine, left to right along `next` links (dagre), or top to bottom with the orientation toggle. Everything the process relies on sits below the spine in bands, nearest first: actors, systems, data, items, then assets and places. Each element sits in the gap between the step columns nearest the middle of what it links to. Spacing follows density: the room between step columns grows with the lanes the busiest supporting element needs beside it, and the gap above each band grows with the lines that run in it, so sparse maps stay compact. Each band sits on a light ground titled with its type. Every link is drawn and no two lines share a stretch: lines run at right angles, each leaves a step from its own point along the step's edge, runs in its own lane in the gap above the band it enters, and enters the element at its own point. Lines from a step with another step below it go round that step. Arrowheads mean information or an item moves (reads, writes, consumes, produces, feeds); relationships (performs, uses, owns, located at) are plain lines. Every line carries its verb, placed clear of elements and other verbs, and the key can turn the verbs off. The side panel collapses. A map opens with all of it in view; one too big for that opens at a readable size, at the start of the flow. Maps over 40 elements open showing steps only. | People read the flow first, then look down from a step to see who does it and what it uses. Keeping every supporting element on one side keeps their links to each other short. |
 | Viewer saves | A save changes only the lines that were edited. Saving with no content changes writes only the layout file. The viewer never changes `updated`. A save is refused if the file changed on disk since it was loaded, or if the new text wouldn't read back as exactly what the page sent; with no unsaved edits, the page reloads the file by itself. Until then, every edit can be undone, one step at a time. | Small diffs, no merge conflicts from rewrites, and the viewer never overwrites Claude's edits. |
+| Read-out | `ontokit read <file or folder>` prints the map as Markdown, built from fixed sentence templates with no LLM, so the same files always give the same text. It has a section per process with its steps in flow order, then each element by type with every link in both directions, the notes, what isn't confirmed yet, what a future file changes against its `based_on` file, and, for a folder, the ids its files share and the handoffs between them. Steps follow `next` links depth first from each step nothing leads into, so a branch reads as one run; everything else keeps file order. Properties print as key and value. A test compares the examples' read-out with a checked-in copy. | People and agents that would rather read than look at a diagram get the whole map as text. Template prose doesn't summarize or rank; `ontokit-report` does that. |
 | YAML library | `ruamel.yaml` only: its safe loader for reading, its round-trip mode for viewer saves. Files are always read and written as UTF-8. | One dependency. Duplicate keys are an error instead of a silently dropped element, viewer saves keep comments, flow-style links and key order, and Windows reads files the same way as macOS. |
 | Plain chatbots | Paste the core `SKILL.md` and `SCHEMA.md` into the chat | A separate prompt file would drift from the skill. |
 | No `bin/` folder | Scripts live in `scripts/` and run through `${CLAUDE_PLUGIN_ROOT}` | claude.ai and Cowork don't install plugins that have a `bin/` folder. |
 
 ## Status
 
-Complete at 1.1.0, which added folders of related files. No other features are planned. Live data connections, running processes and permissions are out of scope.
+Complete at 1.2.0. 1.1 added folders of related files and 1.2 the plain-language read-out. No other features are planned. Live data connections, running processes and permissions are out of scope.
 
 ## Deferred
 

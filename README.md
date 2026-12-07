@@ -79,6 +79,7 @@ Keep one map per process area, such as purchase-to-pay or support. Maps in one f
 ```sh
 ontokit validate "maps/*.onto.yaml"
 ontokit diff current.onto.yaml future.onto.yaml
+ontokit read maps/ > maps.md
 ontokit view current.onto.yaml
 ontokit view maps/
 ```
@@ -91,6 +92,8 @@ ontokit view current.onto.yaml
 ```
 
 `validate` expands patterns like `*.onto.yaml` itself, so they work in PowerShell too. Given a folder or several files, it also checks that an id the maps share has the same type and name in each. `view` on a folder shows all its current maps as one read-only map (`--state future` for the future ones), so you can follow a handoff from one area to the next.
+
+`read` prints a file or folder as a plain-language Markdown document, for anyone who would rather read the map than look at it: each process step by step, then every actor, system, data store and item with what it connects to, the notes, what isn't confirmed yet, and what a future file changes. It uses fixed templates, not an LLM, so the same map always gives the same text.
 
 `view` opens a local page that draws the map as a left-to-right flow. The key filters by type and status and highlights pain points, the Review tab lists every unconfirmed fact with a Confirm button, and Edit mode adds, links and deletes elements, with undo for every change. A future file marks what it adds and changes against its `based_on` file, and a second `view` takes the next free port, so the current and future maps can be open side by side. Saving changes only the edited lines of the same file, keeps its comments, and keeps node positions in `<name>.layout.yaml` next to it. If the file changes on disk, for example because Claude edited it, the page reloads it, and it refuses to save over those changes.
 

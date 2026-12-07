@@ -50,6 +50,8 @@ Every change to a file goes through these steps:
 
 `ontokit view <file>` opens the map in a browser and keeps running. Give the person the command; don't run it yourself.
 
+When the person wants the map as a document to read, run `ontokit read <file or folder>`, which prints it as Markdown, and save it to a file if they ask, rather than writing that document yourself. For a summary with judgment, such as the biggest pain points, use `ontokit-report`.
+
 ## After a git merge
 
 Two people's changes can merge cleanly in git and still disagree. If git left conflict markers, keep both sides' entries first. Then read the merged file as a whole: remove open questions that the other branch answered, merge elements that mean the same thing into the older id (updating every reference), and add an open question where the branches contradict each other. Then run the write loop.

@@ -12,9 +12,10 @@ Before writing a file for the first time in a session, read [references/SCHEMA.m
 
 ## Finding the file
 
-- Look for `**/*.onto.yaml`. If there are several, ask which one, unless the request makes it clear.
+- Look for `**/*.onto.yaml`. If there are several, use the file for the process area the request is about, and ask if that's unclear.
 - If there's none and the task needs one, ask for the process area (for example "support" or "purchase-to-pay") and create `<area>/current.onto.yaml` from the template below.
-- If a file grows past about 150 elements, suggest splitting it by process area, so it stays small enough to read and edit in one pass.
+- **Keep the files as they are.** Never split, merge, move or rename map files on your own. Put new facts in the file for their area, and create a file only when the person asks to map a new area. If a file grows past about 150 elements, suggest once splitting it by process area, and split only with their OK: one file per area they name, never one per sub-process or step.
+- **Sibling files share ids.** Files of the same state in one folder describe one organization. Before adding an actor, system, data or item, search the other files for it, such as with `grep -rn "name: Purchase order" --include="*.onto.yaml"`, and reuse its id, type and name. Repeat only shared elements, never another area's steps. A handoff between areas is a shared item or data.
 
 ## Rules for writing
 
@@ -44,7 +45,7 @@ Every change to a file goes through these steps:
 3. **Summarize** them briefly: elements and links added, values changed, new open questions. For more than about 20 changes, give counts plus the most important ones. Take counts from what `ontokit validate` prints when it has run, not from memory.
 4. **Get approval**, unless the person or the calling skill said to apply directly.
 5. **Write** the file. Don't change `updated`; git keeps the history, and the date conflicts in merges.
-6. **Validate.** Run `ontokit validate <file>` if the command is available. In Claude Code, the OntoKit plugin also validates after every edit, including edits made with scripts, and reports errors. Otherwise, check by hand: every `from`, `to`, `parent` and `applies_to` names an existing id, and every type is one from SCHEMA.md.
+6. **Validate.** Run `ontokit validate <file>` if the command is available, or `ontokit validate <folder>` on the folder that holds sibling files, which also checks their shared ids. In Claude Code, the OntoKit plugin also validates after every edit, including edits made with scripts, and reports errors. Otherwise, check by hand: every `from`, `to`, `parent` and `applies_to` names an existing id, and every type is one from SCHEMA.md.
 7. **Fix** any errors, then say what changed in one or two sentences.
 
 `ontokit view <file>` opens the map in a browser and keeps running. Give the person the command; don't run it yourself.

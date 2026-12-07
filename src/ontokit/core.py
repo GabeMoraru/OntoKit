@@ -138,6 +138,45 @@ def compare(current, future):
     return lines, warnings
 
 
+def shared(docs):
+    """Check ids that sibling files of the same state share, since one id means one thing everywhere.
+    `docs` maps each file's path to its valid content. Returns (errors, warnings)."""
+    errors, warnings, first = [], [], {}
+    for path, doc in docs.items():
+        for id, el in doc["elements"].items():
+            key = (doc["state"], id)
+            if key not in first:
+                first[key] = path, el
+                continue
+            p0, e0 = first[key]
+            if el["type"] != e0["type"]:
+                errors.append(f"'{id}' has type {e0['type']} in {p0} but {el['type']} in {path}; "
+                              "one id must mean one thing, so rename one of them")
+            elif el["name"] != e0["name"]:
+                warnings.append(f"'{id}' is called '{e0['name']}' in {p0} but '{el['name']}' in {path}")
+    return errors, warnings
+
+
+def combine(docs, name, state):
+    """One map from the sibling files of one state, for viewing: a shared id becomes one element,
+    taken from the file that describes it most fully, and `properties.file` says where each comes from."""
+    out = {"ontology": 0.1, "name": name, "state": state, "elements": {}, "links": []}
+    files, links = {}, {}
+    for path, doc in docs.items():
+        for id, el in doc["elements"].items():
+            files.setdefault(id, []).append(str(path))
+            if len(el) > len(out["elements"].get(id, {})):
+                out["elements"][id] = el
+        for link in doc.get("links", []):
+            links.setdefault(_link_key(link), link)
+        for section in SECTIONS:
+            out.setdefault(section, []).extend(doc.get(section, []))
+    for id, el in out["elements"].items():
+        out["elements"][id] = {**el, "properties": {**el.get("properties", {}), "file": ", ".join(files[id])}}
+    out["links"] = list(links.values())
+    return out
+
+
 def validate(path):
     """Check one file, and compare it with its based_on file if it has one.
 

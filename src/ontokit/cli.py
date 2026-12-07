@@ -5,7 +5,7 @@ import os
 import sys
 
 from . import __version__
-from .core import check, compare, load, validate
+from .core import check, compare, load, shared, validate
 
 
 def expand(patterns):
@@ -16,7 +16,7 @@ def expand(patterns):
 
 
 def cmd_validate(args):
-    failed = False
+    failed, docs = False, {}
     for path in expand(args.files):
         try:
             if os.path.isdir(path):
@@ -25,6 +25,8 @@ def cmd_validate(args):
         except Exception as e:  # unreadable file or broken YAML
             errors, warnings, lines = [str(e)], [], []
         failed |= bool(errors)
+        if not errors:
+            docs[path] = load(path)
         print(f"{path}: {'FAIL' if errors else 'ok'}")
         for line in errors:
             print(f"  error: {line}")
@@ -32,6 +34,12 @@ def cmd_validate(args):
             print(f"  {line}")
         for line in warnings:
             print(f"  warning: {line}")
+    if len(docs) > 1:  # sibling files: an id they share must mean the same thing
+        errors, warnings = shared(docs)
+        failed |= bool(errors)
+        print(f"shared ids: {'FAIL' if errors else 'ok'}")
+        for line in [f"  error: {e}" for e in errors] + [f"  warning: {w}" for w in warnings]:
+            print(line)
     return 1 if failed else 0
 
 
@@ -53,7 +61,7 @@ def cmd_diff(args):
 
 def cmd_view(args):
     from .viewer import serve
-    return serve(args.file, args.port, not args.no_browser)
+    return serve(args.file, args.port, not args.no_browser, args.state)
 
 
 def main(argv=None):
@@ -61,7 +69,8 @@ def main(argv=None):
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(required=True)
 
-    p = sub.add_parser("validate", help="check files; future files are compared with their based_on file")
+    p = sub.add_parser("validate", help="check files; future files are compared with their based_on file, "
+                                        "and ids that files of the same state share must match")
     p.add_argument("files", nargs="+")
     p.set_defaults(func=cmd_validate)
 
@@ -70,8 +79,9 @@ def main(argv=None):
     p.add_argument("future")
     p.set_defaults(func=cmd_diff)
 
-    p = sub.add_parser("view", help="open a local viewer and editor for a file")
+    p = sub.add_parser("view", help="open a local viewer and editor for a file, or a read-only combined map of a folder")
     p.add_argument("file")
+    p.add_argument("--state", default="current", help="for a folder: which state's files to combine")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
     p.set_defaults(func=cmd_view)

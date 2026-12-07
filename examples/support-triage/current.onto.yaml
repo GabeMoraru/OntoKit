@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../../schema.json
-# Current state of customer support for a software company.
+# Current state of customer support at the online store in ../order-fulfillment. Ids both maps use, such as customer and email, mean the same thing.
 ontology: 0.1
 name: Support ticket triage
 state: current
@@ -83,7 +83,7 @@ elements:
 
   email:
     type: system
-    name: Support email
+    name: Email
     kind: channel
     status: confirmed
   help-desk:

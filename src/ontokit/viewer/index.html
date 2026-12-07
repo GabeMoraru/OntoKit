@@ -141,6 +141,7 @@
   aside { grid-row: 2 / 4; grid-column: 2; min-height: 0; overflow-y: auto; overflow-x: hidden; border-left: 1px solid var(--rule); background: var(--surface); transition: opacity var(--med) var(--ease), border-color var(--med) var(--ease); }
   body { transition: grid-template-columns var(--slow) var(--ease), grid-template-rows var(--slow) var(--ease); }
   body.panel-off { grid-template-columns: 1fr 0px; }
+  body.readonly .seg, body.readonly .save, body.readonly [data-status] { display: none; }
   body.panel-off aside { opacity: 0; border-color: transparent; }
   @media (min-width: 901px) { .pane { min-width: 360px; } }
   .band :focus-visible { outline-color: var(--road); }
@@ -1519,6 +1520,7 @@ async function load(live = false) {
   S.file = data.file;
   if (data.unreadable) { S.mtime = data.mtime; showUnreadable(data.unreadable); return; }
   hideUnreadable();
+  document.body.classList.toggle("readonly", !!data.readonly); // a combined map of a folder: edit each file instead
   live = live && !!S.doc; // the first good read after an unreadable start sets the map up from scratch
   S.doc = data.doc; S.doc.elements ||= {}; S.mtime = data.mtime; S.errors = data.errors; S.file = data.file;
   S.changes = data.changes; LINK_RULES = data.rules;

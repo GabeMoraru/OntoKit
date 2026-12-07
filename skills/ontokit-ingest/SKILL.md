@@ -19,7 +19,7 @@ Use the file or pasted text the person gave.
 ## Steps
 
 1. **Read the source** completely. If the tool truncates a long file, such as a meeting export, read the rest in parts before extracting. Name it in a short form for `source` fields, such as `ops-sync-2026-03-02 transcript`.
-2. **Find the target file.** If there's none, propose a process area based on the source. In `propose` mode, ask about it in the same message as the summary of what you'd write. In `apply` mode, pick it yourself and say what you chose.
+2. **Find the target file.** With several files, put each fact in the file for its area. If the source covers an area that has no file yet, ask before creating one, in either mode. If there's none at all, propose a process area based on the source. In `propose` mode, ask about it in the same message as the summary of what you'd write. In `apply` mode, pick it yourself and say what you chose.
 3. **Extract** everything the source supports:
    - actors, steps (in order, with decisions and their conditions), systems, data, assets, items and locations
    - the links between them

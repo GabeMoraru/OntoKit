@@ -16,7 +16,7 @@ from pathlib import Path
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from ..core import ENDPOINTS, changes, check, combine, load
+from ..core import ENDPOINTS, changes, check, combine, load, shared
 
 HERE = Path(__file__).parent
 RULES = {t: [sorted(a) if a else None, sorted(b) if b else None] for t, (a, b) in ENDPOINTS.items()}
@@ -171,6 +171,9 @@ def folder_map(folder, state):
         doc = load(p)
         if doc["state"] == state:
             docs[name] = doc
+    clashes = shared(docs)[0]
+    if clashes:  # combining them would hide the cause behind link errors
+        return {"file": f"{folder.name}/", "mtime": folder_mtime(folder), "unreadable": "; ".join(clashes)}
     doc = combine(docs, folder.name, state)
     return {"file": f"{folder.name}/, {len(docs)} {state} files", "doc": doc, "layout": {}, "errors": check(doc),
             "mtime": folder_mtime(folder), "rules": RULES, "changes": None, "readonly": True}

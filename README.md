@@ -91,7 +91,7 @@ curl -LO https://raw.githubusercontent.com/GabeMoraru/ontokit/main/examples/supp
 ontokit view current.onto.yaml
 ```
 
-`validate` expands patterns like `*.onto.yaml` itself, so they work in PowerShell too. Given a folder or several files, it also checks that an id the maps share has the same type and name in each. `view` on a folder shows all its current maps as one read-only map (`--state future` for the future ones), so you can follow a handoff from one area to the next.
+`validate` expands patterns like `*.onto.yaml` itself, so they work in PowerShell too. Given a folder or several files, it also checks that an id the maps share has the same type and name in each. `view` on a folder shows all its current maps as one read-only map, so you can follow a handoff from one area to the next. Switch to the future maps, or open one map to edit, from the menu on the map's name. The viewer's Read tab shows the same text as `read`.
 
 `read` prints a file or folder as a plain-language Markdown document, for anyone who would rather read the map than look at it: each process step by step, then every actor, system, data store and item with what it connects to, the notes, what isn't confirmed yet, and what a future file changes. It uses fixed templates, not an LLM, so the same map always gives the same text.
 

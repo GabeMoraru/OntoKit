@@ -1,7 +1,7 @@
 {
   "name": "ontokit",
   "displayName": "OntoKit",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Map business processes as .onto.yaml files: ingest documents, interview people, review assumptions, plan the future state and report.",
   "author": { "name": "Gabe Moraru", "url": "https://github.com/GabeMoraru" },
   "repository": "https://github.com/GabeMoraru/ontokit",

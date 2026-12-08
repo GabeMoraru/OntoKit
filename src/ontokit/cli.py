@@ -93,9 +93,9 @@ def main(argv=None):
     p.add_argument("target")
     p.set_defaults(func=cmd_read)
 
-    p = sub.add_parser("view", help="open a local viewer and editor for a file, or a read-only combined map of a folder")
+    p = sub.add_parser("view", help="open a local viewer and editor for a file, or for every map in a folder")
     p.add_argument("file")
-    p.add_argument("--state", default="current", help="for a folder: which state's files to combine")
+    p.add_argument("--state", default="current", help="for a folder: which state's maps to show combined first")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
     p.set_defaults(func=cmd_view)

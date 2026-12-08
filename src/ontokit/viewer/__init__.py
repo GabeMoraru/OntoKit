@@ -1,4 +1,5 @@
-"""Local viewer and editor: `ontokit view file.onto.yaml`, or `ontokit view folder` for a read-only combined map.
+"""Local viewer and editor: `ontokit view file.onto.yaml`, or `ontokit view folder` for every map in a folder:
+a read-only combined map of each state, and each map to edit, checked against the others.
 
 Serves one page on 127.0.0.1. Saving changes only what was edited in the YAML
 file, keeping its comments and layout, and keeps node positions in a separate
@@ -12,11 +13,13 @@ import re
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from ..core import ENDPOINTS, changes, check, combine, load, shared
+from ..read import read, read_file
 
 HERE = Path(__file__).parent
 RULES = {t: [sorted(a) if a else None, sorted(b) if b else None] for t, (a, b) in ENDPOINTS.items()}
@@ -160,23 +163,89 @@ def map_files(folder):
     return sorted(p for p in folder.glob("**/*.onto.yaml") if not any(part.startswith(".") for part in p.relative_to(folder).parts))
 
 
-def folder_map(folder, state):
-    """The read-only combined map of a folder's files in one state, for the page."""
-    docs = {}
-    for p in map_files(folder):
-        name = p.relative_to(folder).as_posix()
-        problem = unreadable(p) or (check(load(p)) and "it has errors; run ontokit validate on it")
-        if problem:
-            return {"file": name, "mtime": folder_mtime(folder), "unreadable": problem}
-        doc = load(p)
-        if doc["state"] == state:
-            docs[name] = doc
-    clashes = shared(docs)[0]
+def maps(root):
+    """Every map under a folder, by its path there: (path, its content or None, why it can't be shown or None)."""
+    found = {}
+    for p in map_files(root):
+        problem = unreadable(p)
+        doc = None if problem else load(p)
+        if not problem and check(doc):
+            problem = "it has errors; open it to see them"
+        found[p.relative_to(root).as_posix()] = (p, doc, problem)
+    return found
+
+
+def catalog(found):
+    """The folder's maps for the page's area switcher."""
+    return [{"file": rel, "name": str(doc.get("name") or rel) if doc else rel, "state": doc.get("state") if doc else None,
+             "problem": problem} for rel, (_, doc, problem) in found.items()]
+
+
+def where(docs):
+    """Each id in these maps: the maps it's in, with the type, name and status each gives it."""
+    seen = {}
+    for rel, doc in docs.items():
+        for id, el in doc["elements"].items():
+            seen.setdefault(id, {})[rel] = {"type": el["type"], "name": el["name"], "status": el.get("status", "assumed")}
+    return seen
+
+
+def folder_map(root, state):
+    """The read-only combined map of one state's maps in a folder, for the page."""
+    found = maps(root)
+    docs = {rel: doc for rel, (_, doc, problem) in found.items() if not problem and doc["state"] == state}
+    seen = where(docs)
+    out = {"file": f"{root.name}/", "mtime": folder_mtime(root), "readonly": True, "state": state, "files": catalog(found), "where": seen,
+           "left_out": [rel for rel, (_, doc, problem) in found.items() if problem and (doc is None or doc.get("state") == state)]}
+    clashes = [id for id, copies in seen.items() if len({c["type"] for c in copies.values()}) > 1]
     if clashes:  # combining them would hide the cause behind link errors
-        return {"file": f"{folder.name}/", "mtime": folder_mtime(folder), "unreadable": "; ".join(clashes)}
-    doc = combine(docs, folder.name, state)
-    return {"file": f"{folder.name}/, {len(docs)} {state} files", "doc": doc, "layout": {}, "errors": check(doc),
-            "mtime": folder_mtime(folder), "rules": RULES, "changes": None, "readonly": True}
+        return {**out, "clashes": clashes}
+    doc, links = combine(docs, root.name, state), {}
+    for rel, d in docs.items():
+        for l in d.get("links", []):
+            links.setdefault("|".join((l["from"], l["to"], l["type"], l.get("label", ""))), []).append(rel)
+    return {**out, "doc": doc, "layout": {}, "errors": check(doc), "rules": RULES, "links_in": links, "changes": merged_changes(root, docs)}
+
+
+def merged_changes(root, docs):
+    """What each future map changes against its based_on file, as one set for the combined map."""
+    parts = [c for rel, d in docs.items() if (c := changes_from_base(root / rel, d))]
+    if not parts:
+        return None
+    out = {"file": "each area's current file"}
+    for c in parts:
+        for key, value in c.items():
+            if key != "file":
+                out[key] = {**out.get(key, {}), **value} if isinstance(value, dict) else out.get(key, []) + value
+    return out
+
+
+def against_siblings(found, rel, doc):
+    """This valid map against the folder's other valid maps of its state: (its type clashes, where each id it shares is)."""
+    docs = {rel: doc} | {r: d for r, (_, d, problem) in found.items() if r != rel and not problem and d["state"] == doc["state"]}
+    clashes = [e for e in shared(docs)[0] if f" in {rel} but " in e]  # this map comes first, so its clashes name it there
+    return clashes, {id: copies for id, copies in where(docs).items() if id in doc["elements"] and len(copies) > 1}
+
+
+def file_map(path, root=None):
+    """One map for the page to edit. Opened from a folder, it is also checked against the folder's other maps of its state."""
+    out = {"file": path.name, "mtime": mtime_of(path)}
+    if root:
+        found, rel = maps(root), path.relative_to(root).as_posix()
+        out.update(file=rel, files=catalog(found), where={})
+    problem = unreadable(path)
+    if problem:  # often mid-edit: the page keeps its last good map and waits
+        return {**out, "unreadable": problem}
+    doc, lp = load(path), layout_path(path)
+    try:
+        layout = load(lp) if lp.exists() else {}
+    except Exception:
+        layout = {}
+    errors = check(doc)
+    if root and not errors:
+        errors, out["where"] = against_siblings(found, rel, doc)
+    return {**out, "doc": doc, "layout": layout if isinstance(layout, dict) else {}, "errors": errors, "rules": RULES,
+            "changes": None if check(doc) else changes_from_base(path, doc)}
 
 
 def folder_mtime(folder):
@@ -184,11 +253,11 @@ def folder_mtime(folder):
 
 
 def serve(file, port=8765, open_browser=True, state="current"):
-    path = Path(file).resolve()
-    if not path.exists():
-        print(f"not found: {path}")
+    root = Path(file).resolve()
+    if not root.exists():
+        print(f"not found: {root}")
         return 1
-    folder = path.is_dir()
+    folder = root.is_dir()
 
     class Handler(BaseHTTPRequestHandler):
         def send(self, code, body, kind="application/json"):
@@ -207,45 +276,74 @@ def serve(file, port=8765, open_browser=True, state="current"):
             self.send(403, {"error": "open the viewer at 127.0.0.1 or localhost"})
             return True
 
+        def parse(self):
+            """The request's path and query, and the map file it is about: None for a folder's combined map."""
+            url = urlsplit(self.path)
+            query = {k: v[-1] for k, v in parse_qs(url.query).items()}
+            if not folder:
+                return url.path, query, root
+            files = {p.relative_to(root).as_posix(): p for p in map_files(root)}
+            if "file" in query and query["file"] not in files:
+                raise LookupError(query["file"])
+            return url.path, query, files.get(query.get("file"))
+
+        def body(self):
+            return json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+
         def do_GET(self):
             if self.wrong_host():
                 return
-            if self.path in STATIC:
-                name, kind = STATIC[self.path]
+            try:
+                route, query, path = self.parse()
+            except LookupError:
+                return self.send(404, {"error": "no such map in this folder"})
+            if route in STATIC:
+                name, kind = STATIC[route]
                 return self.send(200, (HERE / name).read_bytes(), kind)
-            if self.path == "/api/mtime":
-                return self.send(200, {"mtime": folder_mtime(path) if folder else mtime_of(path)})
-            if self.path == "/api" and folder:
-                return self.send(200, folder_map(path, state))
-            if self.path == "/api":
-                mtime = mtime_of(path)
-                problem = unreadable(path)
-                if problem:  # often mid-edit: the page keeps its last good map and waits
-                    return self.send(200, {"file": path.name, "mtime": mtime, "unreadable": problem})
-                doc, lp = load(path), layout_path(path)
-                try:
-                    layout = load(lp) if lp.exists() else {}
-                except Exception:
-                    layout = {}
-                errors = check(doc)
-                return self.send(200, {"file": path.name, "doc": doc, "layout": layout if isinstance(layout, dict) else {},
-                                       "errors": errors, "mtime": mtime, "rules": RULES,
-                                       "changes": None if errors else changes_from_base(path, doc)})
+            if route == "/api/mtime":
+                return self.send(200, {"mtime": mtime_of(path) if path else folder_mtime(root)})
+            if route == "/api":
+                return self.send(200, file_map(path, root if folder else None) if path else folder_map(root, query.get("state", state)))
             self.send(404, {"error": "not found"})
+
+        def do_POST(self):
+            if self.wrong_host():
+                return
+            try:
+                route, query, path = self.parse()
+            except LookupError:
+                return self.send(404, {"error": "no such map in this folder"})
+            if route != "/api/read":
+                return self.send(404, {"error": "not found"})
+            doc = self.body()["doc"]
+            try:
+                if path is None:
+                    return self.send(200, {"markdown": read(root)})
+                if check(doc):
+                    raise ValueError("fix the problems listed in the side panel first")
+                self.send(200, {"markdown": "\n".join(read_file(path, doc)) + "\n"})
+            except ValueError as e:  # a map in the folder isn't valid
+                self.send(400, {"error": str(e)})
 
         def do_PUT(self):
             if self.wrong_host():
                 return
-            if self.path != "/api":
+            try:
+                route, query, path = self.parse()
+            except LookupError:
+                return self.send(404, {"error": "no such map in this folder"})
+            if route != "/api":
                 return self.send(404, {"error": "not found"})
-            if folder:
-                return self.send(405, {"errors": ["a combined map is read-only; view one file to edit it"]})
-            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if path is None:
+                return self.send(405, {"errors": ["a combined map is read-only; open one area's map to edit it"]})
+            body = self.body()
             if body["mtime"] != mtime_of(path):
                 return self.send(409, {"errors": [f"{path.name} changed on disk since you loaded it"]})
             if unreadable(path):
                 return self.send(409, {"errors": [f"{path.name} can't be read right now, so saving would overwrite it"]})
-            errors = check(body["doc"])
+            errors, seen = check(body["doc"]), {}
+            if folder and not errors:  # an id this map shares must keep one type
+                errors, seen = against_siblings(maps(root), path.relative_to(root).as_posix(), body["doc"])
             if errors:
                 return self.send(400, {"errors": errors})
             try:
@@ -253,7 +351,7 @@ def serve(file, port=8765, open_browser=True, state="current"):
             except ValueError as e:
                 return self.send(400, {"errors": [str(e)]})
             write_layout(path, body["layout"])
-            self.send(200, {"saved": path.name, "changed": wrote, "mtime": mtime_of(path),
+            self.send(200, {"saved": path.name, "changed": wrote, "mtime": mtime_of(path), "where": seen,
                             "changes": changes_from_base(path, body["doc"])})
 
         def log_message(self, *args):
@@ -268,8 +366,8 @@ def serve(file, port=8765, open_browser=True, state="current"):
     else:
         print(f"ports up to {port} are in use; choose one with --port")
         return 1
-    url = f"http://127.0.0.1:{port}/"
-    print(f"Viewing {path.name}{f'/, {state} files combined, read-only,' if folder else ''} at {url} (Ctrl+C to stop)")
+    url = f"http://127.0.0.1:{port}/" + (f"?state={state}" if folder and state != "current" else "")
+    print(f"Viewing {root.name}{'/, all areas, ' + state if folder else ''} at {url} (Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)
     try:

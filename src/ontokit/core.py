@@ -159,20 +159,17 @@ def shared(docs):
 
 def combine(docs, name, state):
     """One map from the sibling files of one state, for viewing: a shared id becomes one element,
-    taken from the file that describes it most fully, and `properties.file` says where each comes from."""
+    taken from the file that describes it most fully."""
     out = {"ontology": 0.1, "name": name, "state": state, "elements": {}, "links": []}
-    files, links = {}, {}
-    for path, doc in docs.items():
+    links = {}
+    for doc in docs.values():
         for id, el in doc["elements"].items():
-            files.setdefault(id, []).append(str(path))
             if len(el) > len(out["elements"].get(id, {})):
                 out["elements"][id] = el
         for link in doc.get("links", []):
             links.setdefault(_link_key(link), link)
         for section in SECTIONS:
-            out.setdefault(section, []).extend(doc.get(section, []))
-    for id, el in out["elements"].items():
-        out["elements"][id] = {**el, "properties": {**el.get("properties", {}), "file": ", ".join(files[id])}}
+            out.setdefault(section, []).extend(x for x in doc.get(section, []) if x not in out[section])
     out["links"] = list(links.values())
     return out
 

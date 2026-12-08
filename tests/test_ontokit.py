@@ -235,7 +235,7 @@ def test_sibling_files_share_ids(tmp_path, capsys):
 
     both = combine({"a": procurement, "b": freight}, "ops", "current")
     assert check(both) == [] and both["elements"]["po"]["description"]  # the fullest copy wins
-    assert both["elements"]["po"]["properties"]["file"] == "a, b" and len(both["links"]) == 3
+    assert len(both["links"]) == 3
 
     from ruamel.yaml import YAML
     for name, d in (("procurement", procurement), ("freight", dict(freight, elements={**freight["elements"], "buyer": {"type": "system", "name": "Buyer"}}))):
@@ -246,23 +246,47 @@ def test_sibling_files_share_ids(tmp_path, capsys):
     assert "shared ids: FAIL" in out and "'buyer' has type system in" in out
 
 
-def test_viewer_shows_a_folder_read_only(tmp_path):
+def test_viewer_shows_a_folder_combined_and_edits_each_map_against_the_others(tmp_path):
     import json, threading, time, urllib.request, urllib.error
     from ontokit.viewer import serve
 
     shutil.copytree(ROOT / "examples", tmp_path / "store")
     threading.Thread(target=serve, args=(tmp_path / "store", 8791, False), daemon=True).start()
     time.sleep(0.5)
-    data = json.load(urllib.request.urlopen("http://127.0.0.1:8791/api"))
-    assert data["readonly"] and data["errors"] == [] and data["doc"]["state"] == "current"
-    assert data["doc"]["elements"]["customer"]["properties"]["file"] == "order-fulfillment/current.onto.yaml, support-triage/current.onto.yaml"
+    url = "http://127.0.0.1:8791/api"
+    get = lambda query="": json.load(urllib.request.urlopen(url + query))
+    send = lambda query, body, method="PUT", route="": urllib.request.urlopen(urllib.request.Request(
+        url + route + query, json.dumps(body).encode(), {"Content-Type": "application/json"}, method=method))
+    data = get()
+    assert data["readonly"] and data["errors"] == [] and data["doc"]["state"] == "current" and data["changes"] is None
+    assert list(data["where"]["customer"]) == ["order-fulfillment/current.onto.yaml", "support-triage/current.onto.yaml"]
+    assert [f["state"] for f in data["files"]] == ["current", "future", "current", "future"]
+    assert get("?state=future")["changes"]["added"]  # each future map against its own current map
     with pytest.raises(urllib.error.HTTPError) as e:
-        urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8791/api", b"{}", method="PUT"))
+        send("", {})
     assert e.value.code == 405
+    with pytest.raises(urllib.error.HTTPError) as e:  # only maps in the folder
+        get("?file=../x.onto.yaml")
+    assert e.value.code == 404
+    assert "## Across areas" in json.load(send("", {"doc": {}}, "POST", "/read"))["markdown"]
 
+    one = "?file=support-triage%2Fcurrent.onto.yaml"
+    data = get(one)
+    assert data["file"] == "support-triage/current.onto.yaml" and not data.get("readonly") and set(data["where"]) == {"customer", "email"}
+    assert json.load(send(one, {"doc": data["doc"]}, "POST", "/read"))["markdown"].startswith("# Support ticket triage (current)")
+    clashing = {**data["doc"], "elements": {**data["doc"]["elements"], "order": {"type": "data", "name": "Order"}}}
+    with pytest.raises(urllib.error.HTTPError) as e:  # an id another map of this state uses for an item
+        send(one, {"doc": clashing, "layout": {}, "mtime": data["mtime"]})
+    assert e.value.code == 400 and "'order' has type data in support-triage/current.onto.yaml but item in" in e.value.read().decode()
+    data["doc"]["elements"]["email"]["name"] = "Email inbox"  # a name that differs is only a warning
+    saved = json.load(send(one, {"doc": data["doc"], "layout": {}, "mtime": data["mtime"]}))
+    assert saved["changed"] and saved["where"]["email"]["order-fulfillment/current.onto.yaml"]["name"] == "Email"
+
+    (tmp_path / "store/support-triage/future.onto.yaml").write_text("elements: [")
+    assert get()["left_out"] == ["support-triage/future.onto.yaml"]  # its state can't be read, so it is named
     (tmp_path / "store/support-triage/current.onto.yaml").write_text(CLASH.format("x", "data").replace("po:", "customer:"))
-    data = json.load(urllib.request.urlopen("http://127.0.0.1:8791/api"))
-    assert "'customer' has type actor" in data["unreadable"]  # the cause, not the link errors it would make
+    data = get()
+    assert data["clashes"] == ["customer"] and data["readonly"] and "doc" not in data  # the cause, not the link errors it would make
 
 
 def test_skill_names_match_folders():

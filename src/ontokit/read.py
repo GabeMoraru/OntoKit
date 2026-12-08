@@ -236,6 +236,16 @@ def read_across(docs):
     return ["", "## Across areas"] + md if md else []
 
 
+def read_file(path, doc, level=1, docs={}):
+    """The read-out lines of one valid map, compared with its based_on file when that file is valid."""
+    base_path = path.parent / doc["based_on"]["file"] if doc.get("based_on") else None
+    try:
+        base = docs.get(base_path) or (load(base_path) if base_path and base_path.exists() else None)
+    except Exception:  # broken YAML: validating that file gives the details
+        base = None
+    return read_map(doc, level, None if base is None or check(base) else base, base_path and base_path.name)
+
+
 def read(path):
     """The read-out of a file, or of every .onto.yaml file under a folder, as Markdown.
     Raises ValueError listing the errors if any file isn't valid."""
@@ -253,14 +263,7 @@ def read(path):
     if errors:
         raise ValueError("\n".join(errors))
 
-    def one(p, d, level):
-        base_path = p.parent / d["based_on"]["file"] if d.get("based_on") else None
-        try:
-            base = docs.get(base_path) or (load(base_path) if base_path and base_path.exists() else None)
-        except Exception:  # broken YAML: validating that file gives the details
-            base = None
-        return read_map(d, level, None if base is None or check(base) else base, base_path and base_path.name)
-
+    one = lambda p, d, level: read_file(p, d, level, docs)
     if not path.is_dir():
         return "\n".join(one(path, docs[path], 1)) + "\n"
     md = [f"# {path.resolve().name}", "", "Files:", ""]

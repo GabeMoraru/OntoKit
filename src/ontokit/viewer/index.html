@@ -35,6 +35,16 @@
   .state { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--road); color: var(--ink); }
   .state.current { background: var(--on-sheet); }
   .state:empty { display: none; }
+  button.state { border: 0; cursor: pointer; transition: background var(--med) var(--ease), transform var(--fast) var(--ease), box-shadow var(--fast); }
+  button.state:not(:disabled):hover { box-shadow: 0 0 0 2px var(--sheet-2), 0 0 0 3px var(--road); }
+  button.state:not(:disabled):active { transform: scale(0.94); }
+  button.state:disabled { cursor: default; }
+  .where { display: flex; align-items: center; gap: 4px; min-width: 0; margin: 0 -6px; padding: 4px 6px; border: 0; border-radius: 7px; background: none; color: inherit; cursor: pointer; transition: background var(--fast) var(--ease); }
+  .where:not(:disabled):hover, .where[aria-expanded="true"] { background: var(--sheet-2); }
+  .where:disabled { cursor: default; }
+  .where:disabled .chev { display: none; }
+  .where .chev { color: var(--on-sheet-2); }
+  .where[aria-expanded="true"] .chev { transform: rotate(180deg); }
   .file { font-size: 12px; color: var(--on-sheet-2); white-space: nowrap; }
   .tabs { position: relative; display: flex; height: 100%; margin-left: 8px; }
   .tab { position: relative; border: 0; background: none; color: var(--on-sheet-2); padding: 0 14px; cursor: pointer; font-weight: 600; transition: color var(--fast) var(--ease); }
@@ -136,6 +146,10 @@
   .linklist button { display: flex; justify-content: space-between; gap: 12px; padding: 6px 8px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; transition: background var(--fast); }
   .linklist button:hover { background: var(--sunk); }
   .linklist small { color: var(--ink-3); }
+  .linklist button[aria-current="true"] { background: var(--sunk); box-shadow: inset 3px 0 0 var(--road); }
+  .linklist button span { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .pop.areas { min-width: 320px; }
+  .pop.areas h3:not(:first-child) { margin-top: 12px; }
 
   /* Inspector */
   aside { grid-row: 2 / 4; grid-column: 2; min-height: 0; overflow-y: auto; overflow-x: hidden; border-left: 1px solid var(--rule); background: var(--surface); transition: opacity var(--med) var(--ease), border-color var(--med) var(--ease); }
@@ -171,7 +185,10 @@
   .ref { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px 1px 5px; border-radius: 6px; border: 1px solid var(--rule-soft); background: var(--surface); font-size: 12px; cursor: pointer; transition: background var(--fast), border-color var(--fast); }
   .ref:hover { background: var(--sunk); border-color: var(--rule); }
   .pair { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-3); }
+  .ref.area { font-weight: 600; color: var(--sheet); }
+  .ref.area svg { width: 13px; height: 13px; }
   .ref.gone { cursor: default; color: var(--ink-3); text-decoration: line-through; background: none; }
+  .change.warn { color: #8a4b08; align-items: flex-start; }
   .change { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--sheet-2); animation: swap var(--med) var(--ease); }
   .pane .sub { margin: 10px 0 0; font-size: 12px; color: var(--ink-2); }
   .links { display: grid; gap: 2px; }
@@ -198,6 +215,33 @@
   .f-input:focus { outline: none; border-color: var(--sheet); box-shadow: 0 0 0 3px #12375a1f; }
   .f-input:disabled { background: var(--sunk); color: var(--ink-2); }
   textarea.f-input { min-height: 64px; resize: vertical; }
+
+  /* Clash: maps that use one id for different things */
+  .clash { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 24px; transition: opacity var(--med) var(--ease); }
+  .clash[hidden] { display: grid; opacity: 0; pointer-events: none; }
+  .clash .card { max-width: 560px; padding: 22px 24px; border-radius: 14px; background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 24px 48px -24px #12375a59; transition: transform var(--slow) var(--ease); }
+  .clash[hidden] .card { transform: translateY(14px) scale(0.98); }
+  .clash h2 { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; font-size: 16px; }
+  .clash p { margin: 0 0 14px; font-size: 13px; }
+  .clash-row { padding: 10px 0; border-top: 1px solid var(--rule-soft); }
+  .clash-row .refs { margin-top: 8px; gap: 6px; }
+  #graph, #bands { transition: opacity var(--slow) var(--ease); }
+  #mapView.clashing #graph, #mapView.clashing #bands { opacity: 0.12; }
+
+  /* Read-out */
+  .read { overflow-y: auto; background: var(--paper); }
+  .read-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px; max-width: 808px; margin: 0 auto; padding: 14px 24px 10px; background: linear-gradient(var(--paper) 70%, transparent); }
+  .read-bar span { flex: 1; font-size: 12px; color: var(--ink-2); }
+  .read-inner { max-width: 808px; margin: 0 auto; padding: 0 24px 72px; line-height: 1.6; }
+  .read-inner.swap > * { animation: swap var(--slow) var(--ease) backwards; }
+  .read-inner h1 { font-size: 22px; margin: 4px 0 8px; }
+  .read-inner h2 { font-size: 18px; margin: 32px 0 6px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  .read-inner h3 { font-size: 14px; margin: 22px 0 4px; color: var(--sheet); }
+  .read-inner ul, .read-inner ol { margin: 4px 0; padding-left: 22px; }
+  .read-inner li { margin: 3px 0; }
+  .read-inner li > ul { color: var(--ink-2); font-size: 13px; }
+  .read-inner b.go { cursor: pointer; border-radius: 3px; text-decoration: underline 1px var(--rule); text-underline-offset: 3px; transition: background var(--fast), text-decoration-color var(--fast); }
+  .read-inner b.go:hover { background: #f8ca6566; text-decoration-color: var(--casing); }
 
   /* Review */
   .review { overflow-y: auto; background: var(--paper); }
@@ -263,7 +307,8 @@
     .view[hidden] { transform: none; filter: none; transition-duration: 0s !important; }
     .tools[hidden], .dirty { transform: none; }
     .hint, .hint.on { transform: translateX(-50%); }
-    .pane.swap, .toast, .callout, .banner, .pop, .key .reset.on { animation-name: fade !important; }
+    .pane.swap, .toast, .callout, .banner, .pop, .key .reset.on, .read-inner.swap > * { animation-name: fade !important; }
+    .clash[hidden] .card { transform: none; }
     .toast.out, .pop.out, .banner.out { animation-name: fade-out !important; }
     .btn.busy svg { animation: none; }
   }
@@ -295,14 +340,19 @@
   <symbol id="i-panel" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M10 2.5v11"/><rect class="col" x="10" y="2.5" width="4.5" height="11" rx="1"/></symbol>
   <symbol id="i-verb" viewBox="0 0 16 16"><path d="M1.5 12.5h13"/><path d="M4.5 9.5 7 3l2.5 6.5M5.4 7.3h3.2"/><path d="M11.5 10.5 14.5 12.5 11.5 14.5"/></symbol>
   <symbol id="i-diff" viewBox="0 0 16 16"><path d="M5 2.5v6M2 5.5h6M8.5 12.5h5.5"/></symbol>
+  <symbol id="i-area" viewBox="0 0 16 16"><path d="M8 2 14 5 8 8 2 5Z"/><path d="M2 8l6 3 6-3M2 11l6 3 6-3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4.5 6.5 8 10l3.5-3.5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3V2.5h-8v8H3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></symbol>
 <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
 </svg>
 
 <header class="band">
-  <div class="title"><h1 id="name">OntoKit</h1><span class="state" id="state"></span><span class="file" id="file"></span></div>
+  <div class="title"><button class="where" id="where" disabled aria-haspopup="true" aria-expanded="false" title="Open another map in this folder"><h1 id="name">OntoKit</h1><svg class="i chev"><use href="#i-chev"/></svg></button><button class="state" id="state" disabled></button><span class="file" id="file"></span></div>
   <nav class="tabs" role="tablist">
     <button class="tab" role="tab" data-tab="map" aria-selected="true">Map</button>
     <button class="tab" role="tab" data-tab="review" aria-selected="false">Review<span class="count" id="reviewCount">0</span></button>
+    <button class="tab" role="tab" data-tab="read" aria-selected="false" title="The map as plain-language text, like ontokit read">Read</button>
     <span class="tab-ink" id="tabInk"></span>
   </nav>
   <div class="spacer"></div>
@@ -321,6 +371,7 @@
     <div id="graph" aria-label="Process map"></div>
     <div class="empty-map" id="empty" hidden><div><b>This map is empty.</b><br>Switch to Edit and add the first step, or ask your AI agent to map a document.</div></div>
     <div class="hint" id="hint"></div>
+    <div class="clash" id="clash" hidden role="alert"></div>
     <div class="float tools" id="tools" hidden>
       <button class="btn ghost small" id="add"><svg class="i"><use href="#i-plus"/></svg>Add</button>
       <button class="btn ghost small" id="link"><svg class="i"><use href="#i-link"/></svg>Link</button>
@@ -337,6 +388,7 @@
     </div>
   </section>
   <section class="view review" id="reviewView" hidden><div class="review-inner" id="review"></div></section>
+  <section class="view read" id="readView" hidden><div class="read-bar"><span id="readNote"></span><button class="btn small" id="copyRead"><svg class="i"><use href="#i-copy"/></svg>Copy Markdown</button><button class="btn small" id="saveRead"><svg class="i"><use href="#i-down"/></svg>Download .md</button></div><article class="read-inner" id="read"></article></section>
   <div class="toasts" id="toasts"></div>
 </main>
 <aside id="side"><div class="pane" id="pane"></div></aside>
@@ -365,7 +417,8 @@ const MOVE = REDUCED ? 0 : 420;
 
 // ---------- State ----------
 const S = { doc: null, changes: null, mtime: 0, dirty: false, mode: "view", tab: "map", focus: null, orient: "LR",
-  hiddenTypes: new Set(), hiddenStatus: new Set(), marks: new Set(), query: "", linkFrom: null, errors: [], spell: true, bands: [] };
+  hiddenTypes: new Set(), hiddenStatus: new Set(), marks: new Set(), query: "", linkFrom: null, errors: [], spell: true, bands: [],
+  files: null, where: {}, linksIn: {}, hiddenAreas: new Set(), areaHover: null, search: location.search };
 let cy;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -373,6 +426,14 @@ const status = x => x.status || "assumed";
 const linkKey = l => `${l.from}|${l.to}|${l.type}|${l.label || ""}`;
 const icon = (name, color) => `<svg class="i" ${color ? `style="color:${color}"` : ""}><use href="#${name}"/></svg>`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// Opened on a folder, the page shows one state's maps combined (?state=) or one map to edit (?file=).
+// S.search is the view on screen, which a save goes to, even while the address bar has moved on.
+const api = (route = "api") => route + S.search;
+const here = () => new URLSearchParams(S.search).get("file");
+const areaName = rel => S.files?.find(f => f.file === rel)?.name || rel;
+const fileLink = rel => `?file=${encodeURIComponent(rel)}`;
+const aType = t => ({ actor: "an actor", data: "data", item: "an item", asset: "an asset" })[t] || "a " + t;
+const openBtn = (rel, id, label = areaName(rel)) => `<button class="ref area" data-open="${esc(fileLink(rel))}" data-sel="${esc(id || "")}" title="Open ${esc(rel)} to edit it">${icon("i-area")}${esc(label)}</button>`;
 
 function glyph(type, st = "confirmed", size = 14) {
   const t = TYPES[type] || TYPES.step, s = size, h = s / 2, w = 1.4;
@@ -429,7 +490,7 @@ function nodeData(id, e) {
   const region = Object.values(S.doc.elements).some(c => c.parent === id);
   const name = region ? [...(e.name || id).toUpperCase()].join("\u200A") : e.name || id;
   return { id, label: name + (st === "unknown" ? " ?" : ""), type: e.type, kind: e.kind || "", status: st,
-    color: t.color, tint: t.tint, pain, opp, q: questionCount(id), chg,
+    color: t.color, tint: t.tint, pain, opp, q: questionCount(id), chg, shared: Object.keys(S.where[id] || {}).length > 1 ? 1 : 0,
     parent: S.doc.elements[e.parent] ? e.parent : undefined,
     bg: imgs.length ? imgs : ["none"], bgpx: px.length ? px : ["50%"], bgpy: py.length ? py : ["50%"], bgox: ox.length ? ox : [0], bgoy: oy.length ? oy : [0],
     bgw: iw.length ? iw : ["auto"], bgh: ih.length ? ih : ["auto"], bgfit: fit.length ? fit : ["none"], bgclip: clip.length ? clip : ["node"], bgcont: cont.length ? cont : ["inside"],
@@ -482,6 +543,7 @@ const STYLE = [
   { selector: "node[status = 'assumed']", style: { "border-style": "dashed", "border-dash-pattern": [6, 3] } },
   { selector: "node[status = 'unknown']", style: { "border-style": "dotted", "background-color": "#fcfefc" } },
   { selector: "node[chg != '']", style: { "bounds-expansion": 64 } },
+  { selector: "node[shared = 1]", style: { "outline-width": 1.5, "outline-color": "#12375a", "outline-opacity": 0.55, "outline-offset": 3 } },
   { selector: "node[type = 'data']", style: { width: 28, height: 34 } },
   { selector: "node[type = 'item']", style: { width: 36, height: 26 } },
   { selector: "node[type = 'system']", style: { width: 34, height: 28 } },
@@ -979,10 +1041,11 @@ function refresh() {
     cy.nodes().forEach(n => {
       const e = S.doc.elements[n.id()];
       if (!e) return;
-      const off = S.hiddenTypes.has(e.type) || S.hiddenStatus.has(status(e)) || (S.focus && !S.focus.has(n.id()));
+      const areas = Object.keys(S.where[n.id()] || {});
+      const off = S.hiddenTypes.has(e.type) || S.hiddenStatus.has(status(e)) || (S.focus && !S.focus.has(n.id())) || (areas.length && areas.every(a => S.hiddenAreas.has(a)));
       const marked = [...S.marks].find(m => (m === "pain" && n.data("pain")) || (m === "opp" && n.data("opp")) || (m === "q" && n.data("q")) || (m === "chg" && n.data("chg")));
       const matches = !q || (e.name || "").toLowerCase().includes(q) || n.id().includes(q);
-      const dim = !off && !n.isParent() && ((S.marks.size && !marked) || !matches || (focus && !focus.contains(n))); // a group's fade would cover what is inside it
+      const dim = !off && !n.isParent() && ((S.marks.size && !marked) || !matches || (focus && !focus.contains(n)) || (S.areaHover && !areas.includes(S.areaHover))); // a group's fade would cover what is inside it
       n.toggleClass("off", off).toggleClass("dim", !!dim).toggleClass("mark", !!marked && !off);
       if (marked) n.data("markColor", NOTES[marked][2]);
     });
@@ -1053,7 +1116,7 @@ function overviewHtml() {
   const notesBlock = (key, title, ic) => (d[key] || []).length ? `<h3>${icon(ic)}${title}<span class="n">${d[key].length}</span></h3>`
     + d[key].map(n => `<div class="goal"><div>${esc(n.text)}</div>${(n.applies_to || []).length ? `<div class="refs">${n.applies_to.map(refChip).join("")}</div>` : ""}</div>`).join("") : "";
   const errors = S.errors.length ? `<div class="callout"><b>${plural(S.errors.length, "problem")} to fix before this map can be saved</b>${errList(S.errors)}</div>` : "";
-  return `${errors}<h2>${esc(d.name)}</h2><div class="meta">${esc(d.state)} state${d.updated ? ` · updated ${esc(d.updated)}` : ""}${d.author ? ` · ${esc(d.author)}` : ""}</div>${d.description ? `<p class="muted">${esc(d.description)}</p>` : ""}
+  return `${errors}<h2>${esc(d.name)}</h2><div class="meta">${S.files && !here() ? `${plural(new Set(Object.values(S.where).flatMap(Object.keys)).size, "map")} combined, read-only · ` : ""}${esc(d.state)} state${d.updated ? ` · updated ${esc(d.updated)}` : ""}${d.author ? ` · ${esc(d.author)}` : ""}</div>${d.description ? `<p class="muted">${esc(d.description)}</p>` : ""}
     ${S.changes ? changesHtml() : d.based_on ? `<p class="source">Based on ${esc(d.based_on.file)}</p>` : ""}
     ${(d.goals || []).length ? `<h3>${icon("i-goal")}Goals<span class="n">${d.goals.length}</span></h3>` + d.goals.map(g => `<div class="goal"><div>${esc(g.text)}</div>${g.metric ? `<div class="nums">${g.baseline != null ? `<span><b>${esc(g.baseline)}</b> now</span>` : ""}${g.target != null ? `<span><b>${esc(g.target)}</b> target</span>` : ""}</div><div class="source">${esc(g.metric)}</div>` : ""}</div>`).join("") : ""}
     ${notesBlock("open_questions", "Open questions", "i-q")}${notesBlock("assumptions", "Assumptions", "i-q")}${notesBlock("rules", "Rules", "i-rule")}
@@ -1063,7 +1126,8 @@ function overviewHtml() {
       <span class="wide"><svg width="20" height="10" aria-hidden="true"><path d="M1 5h18" stroke="#865725" stroke-width="6"/><path d="M1 5h18" stroke="#f8ca65" stroke-width="3.6"/></svg>Flow between steps</span>
       <span class="wide"><svg width="20" height="10" aria-hidden="true"><path d="M1 5h13" stroke="#1c2735" stroke-width="1.5"/><path d="M13 1.5 19 5l-6 3.5Z" fill="#1c2735"/></svg>Information or an item moves this way: reads, writes, consumes, produces, feeds</span>
       <span class="wide">${lineSample("confirmed")}A relationship: performs, uses, owns, located at</span>
-      <span class="wide"><svg width="20" height="10" aria-hidden="true"><rect x="1" y="1" width="18" height="8" rx="2" fill="#f8dff5"/></svg>Each row of the same type sits on a shaded band</span></div>`;
+      <span class="wide"><svg width="20" height="10" aria-hidden="true"><rect x="1" y="1" width="18" height="8" rx="2" fill="#f8dff5"/></svg>Each row of the same type sits on a shaded band</span>
+      ${Object.values(S.where).some(c => Object.keys(c).length > 1) ? `<span class="wide"><svg width="20" height="14" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="#d2ecfc" stroke="#0072a3" stroke-width="1.2"/><circle cx="10" cy="7" r="6" fill="none" stroke="#12375a" stroke-opacity=".55" stroke-width="1.2"/></svg>A ring: the element is also in another area's map</span>` : ""}</div>`;
 }
 function changesHtml() {
   const c = S.changes, gone = id => `<span class="ref gone">${esc(c.was[id] || id)}</span>`;
@@ -1075,6 +1139,16 @@ function changesHtml() {
     + part("Changed", Object.keys(c.changed).map(refChip).join(""))
     + part("Removed", c.removed.map(gone).join(""))
     + (links.length ? `<p class="sub">Links: ${links.join(", ")}</p>` : "");
+}
+// Which maps hold this element. On a combined map that is where to edit it; on one map, the other maps that share it.
+function areasHtml(id) {
+  const copies = S.where[id];
+  if (!copies) return "";
+  const rels = Object.keys(copies).filter(r => r !== here());
+  const differ = (k, say) => new Set(Object.values(copies).map(c => c[k])).size < 2 ? "" : Object.entries(copies).map(([r, c]) => `${say(c[k])} in ${esc(areaName(r))}`).join(", ");
+  const notes = [differ("name", v => `called “${esc(v)}”`), differ("status", v => STATUSES[v].toLowerCase())].filter(Boolean);
+  return `<h3>${here() ? "Also in" : "Edit in"}</h3><div class="refs">${rels.map(r => openBtn(r, id)).join("")}</div>
+    ${notes.length ? `<p class="change warn">${icon("i-pain")}<span>The maps disagree: ${notes.join("; ")}.</span></p>` : ""}`;
 }
 function changeNote(id) {
   const c = S.changes, kind = changeOf(id);
@@ -1091,6 +1165,7 @@ function humanError(e) {
     const l = links[m[1]] || {}, other = m[2] === "from" ? l.to : l.from;
     return [`A ${esc(l.type || "")} link ${m[2] === "from" ? "starts at" : "ends at"} “${esc(m[3])}”, which isn't on the map. Delete the link or add that element.`, els[other] ? other : null];
   }
+  if ((m = e.match(/^'(.+)' has type (\w+) in \S+ but (\w+) in (\S+);/))) return [`${name(m[1])} is ${aType(m[2])} here but ${aType(m[3])} in ${esc(areaName(m[4]))}. An id means one thing in every map of this folder, so rename it here or change its type. ${openBtn(m[4], m[1])}`, els[m[1]] ? m[1] : null];
   if ((m = e.match(/^elements\.(.+)\.parent: unknown id '(.+)'$/))) return [`${name(m[1])} is part of “${esc(m[2])}”, which isn't on the map. Change its parent.`, m[1]];
   if ((m = e.match(/^(rules|assumptions|open_questions)\[(\d+)\]\.applies_to: unknown id '(.+)'$/))) return [`A ${m[1].replace("_", " ").replace(/s$/, "")} points at “${esc(m[3])}”, which isn't on the map.`, null];
   if ((m = e.match(/^elements\.(.+): parent cycle$/))) return [`${name(m[1])} ends up inside itself through its parents. Change one parent.`, m[1]];
@@ -1119,6 +1194,7 @@ function nodeCard(id) {
     <div class="statusline">${statusBadge(st)}${e.source ? `<span class="source">from ${esc(e.source)}</span>` : ""}</div>
     ${confirmActions(st, "el", id)}
     ${changeNote(id)}
+    ${areasHtml(id)}
     ${e.description ? `<p>${esc(e.description)}</p>` : ""}
     <div class="actions"><button class="btn small ghost" data-focus="${esc(id)}">${icon("i-fit")}Show only this and its links</button></div>
     ${e.parent && S.doc.elements[e.parent] ? `<h3>Part of</h3><div class="refs">${refChip(e.parent)}</div>` : ""}
@@ -1182,6 +1258,7 @@ function bindPane() {
   p.querySelectorAll("[data-edge]").forEach(b => b.onclick = () => select(cy.getElementById("e:" + b.dataset.edge), { center: true }));
   p.querySelectorAll("[data-status]").forEach(b => b.onclick = () => setStatus(b.dataset.kind, b.dataset.ref, b.dataset.status));
   p.querySelectorAll("[data-focus]").forEach(b => b.onclick = () => focusOn(b.dataset.focus));
+  bindOpen(p);
   if ($("editBtn")) $("editBtn").onclick = () => renderPane(true);
   if ($("doneBtn")) $("doneBtn").onclick = () => renderPane(false);
   p.querySelectorAll("[data-k]").forEach(input => input.onchange = () => {
@@ -1327,15 +1404,17 @@ function renderKey() {
   const els = Object.values(S.doc.elements), links = S.doc.links || [];
   const count = f => els.filter(f).length;
   const types = Object.keys(TYPES).map(t => [t, count(e => e.type === t)]).filter(([, n]) => n);
+  const ids = Object.keys(S.doc.elements), areas = here() || !S.files ? [] : S.files.filter(f => f.state === S.doc.state && !f.problem).map(f => [f.file, f.name, ids.filter(i => S.where[i]?.[f.file]).length]).filter(([, , n]) => n);
   const html = (S.focus ? `<div class="group"><button class="chip note" style="--tone:#12375a" id="unfocus" aria-pressed="true" title="Show the whole map again (Esc)">${icon("i-fit")}Focused on ${esc(S.focusName)}${icon("i-close")}</button></div>` : "")
     + `<div class="group" role="group" aria-label="Element types">${types.map(([t, n]) => `<button class="chip" data-type="${t}" aria-pressed="${!S.hiddenTypes.has(t)}" title="Show or hide ${TYPES[t].label.toLowerCase()}. Alt-click to show only these.">${glyph(t)}${TYPES[t].label}<span class="n">${n}</span></button>`).join("")}</div>
+    ${areas.length > 1 ? `<div class="group" role="group" aria-label="Areas">${areas.map(([rel, name, n]) => `<button class="chip" data-area="${esc(rel)}" aria-pressed="${!S.hiddenAreas.has(rel)}" title="Show or hide what ${esc(rel)} holds. Alt-click to show only this area.">${icon("i-area", "#12375a")}${esc(name)}<span class="n">${n}</span></button>`).join("")}</div>` : ""}
     <div class="group" role="group" aria-label="Lines"><button class="chip" id="spell" aria-pressed="${S.spell}" title="Write what every line means on the line itself">${icon("i-verb")}Line names</button></div>
     <div class="group" role="group" aria-label="Status">${Object.entries(STATUSES).map(([s, label]) => [s, label, count(e => status(e) === s) + links.filter(l => status(l) === s).length]).filter(([, , n]) => n).map(([s, label, n]) => `<button class="chip" data-status-filter="${s}" aria-pressed="${!S.hiddenStatus.has(s)}">${lineSample(s)}${label}<span class="n">${n}</span></button>`).join("")}</div>
     <div class="group" role="group" aria-label="Highlight">${Object.entries(NOTES).map(([k, [label, ic, color]]) => {
       const n = k === "chg" ? (S.changes ? S.changes.added.length + Object.keys(S.changes.changed).length : 0) : k === "pain" ? els.reduce((a, e) => a + (e.pain_points || []).length, 0) : k === "opp" ? els.reduce((a, e) => a + (e.opportunities || []).length, 0) : (S.doc.open_questions || []).filter(q => (q.applies_to || []).length).length;
       return !n ? "" : `<button class="chip note" style="--tone:${color}" data-mark="${k}" aria-pressed="${S.marks.has(k)}" title="${k === "chg" ? `Highlight what this state adds or changes since ${esc(S.changes.file)}` : `Highlight elements with ${label.toLowerCase()}`}">${icon(ic)}${label}<span class="n">${n}</span></button>`;
     }).join("")}</div>
-    <button class="btn ghost small reset ${S.hiddenTypes.size || S.hiddenStatus.size || S.marks.size || S.focus ? "on" : ""}" id="resetKey">${icon("i-reload")}Show all</button>`;
+    <button class="btn ghost small reset ${S.hiddenTypes.size || S.hiddenStatus.size || S.hiddenAreas.size || S.marks.size || S.focus ? "on" : ""}" id="resetKey">${icon("i-reload")}Show all</button>`;
   const key = $("key"), sig = html.replace(/aria-pressed="\w+"|<span class="n">\d+<\/span>|reset on|reset /g, "");
   if (key.dataset.sig === sig) {
     // Same chips: update in place so their state changes animate.
@@ -1358,10 +1437,20 @@ function renderKey() {
     else S.hiddenTypes.has(t) ? S.hiddenTypes.delete(t) : S.hiddenTypes.add(t);
     afterKey();
   });
+  $("key").querySelectorAll("[data-area]").forEach(b => {
+    const a = b.dataset.area;
+    b.onclick = e => {
+      if (e.altKey) S.hiddenAreas = new Set(areas.map(([r]) => r).filter(r => r !== a));
+      else S.hiddenAreas.has(a) ? S.hiddenAreas.delete(a) : S.hiddenAreas.add(a);
+      afterKey();
+    };
+    b.onmouseenter = () => { S.areaHover = S.hiddenAreas.has(a) ? null : a; refresh(); };
+    b.onmouseleave = () => { S.areaHover = null; refresh(); };
+  });
   $("key").querySelectorAll("[data-status-filter]").forEach(b => b.onclick = () => { const s = b.dataset.statusFilter; S.hiddenStatus.has(s) ? S.hiddenStatus.delete(s) : S.hiddenStatus.add(s); afterKey(); });
   $("key").querySelectorAll("[data-mark]").forEach(b => b.onclick = () => { const k = b.dataset.mark; S.marks.has(k) ? S.marks.delete(k) : S.marks.add(k); afterKey(); });
   $("spell").onclick = () => { S.spell = !S.spell; refreshLabels(); renderKey(); };
-  $("resetKey").onclick = () => { S.hiddenTypes.clear(); S.hiddenStatus.clear(); S.marks.clear(); S.focus = null; afterKey(); };
+  $("resetKey").onclick = () => { S.hiddenTypes.clear(); S.hiddenStatus.clear(); S.hiddenAreas.clear(); S.marks.clear(); S.focus = null; afterKey(); };
   if ($("unfocus")) $("unfocus").onclick = () => unfocus();
 }
 function afterKey() {
@@ -1384,14 +1473,17 @@ function renderReview(animate = true) {
   const links = (d.links || []).filter(l => status(l) !== "confirmed" && d.elements[l.from] && d.elements[l.to]);
   const row = (key, glyphHtml, name, sub, st, kind, ref, isSel) => `<div class="rwrap" data-row="${esc(kind + ":" + ref)}"><div><div class="rrow ${isSel ? "sel" : ""}" data-pick="${esc(key)}">
     <div class="what">${glyphHtml}<div style="min-width:0"><div class="name">${name}</div><div class="sub">${sub}</div></div></div>
-    <div class="acts">${statusBadge(st)}<button class="btn small" data-status="confirmed" data-kind="${kind}" data-ref="${esc(ref)}">${icon("i-check", "#137738")}Confirm</button>${st !== "unknown" ? `<button class="btn small" data-status="unknown" data-kind="${kind}" data-ref="${esc(ref)}">Unknown</button>` : ""}</div></div></div></div>`;
+    <div class="acts">${statusBadge(st)}${S.readonly ? (kind === "el" ? Object.keys(S.where[ref] || {}) : S.linksIn[ref] || []).map(r => openBtn(r, kind === "el" ? ref : ref.split("|")[0], `Open ${areaName(r)}`)).join("") : ""}<button class="btn small" data-status="confirmed" data-kind="${kind}" data-ref="${esc(ref)}">${icon("i-check", "#137738")}Confirm</button>${st !== "unknown" ? `<button class="btn small" data-status="unknown" data-kind="${kind}" data-ref="${esc(ref)}">Unknown</button>` : ""}</div></div></div></div>`;
   const elRows = els.map(([id, e]) => row(id, glyph(e.type, status(e), 18), esc(e.name), `${esc((TYPES[e.type]?.label || "").replace(/s$/, ""))}${e.kind ? " · " + esc(e.kind) : ""}${e.source ? " · from " + esc(e.source) : " · no source"}`, status(e), "el", id, sel.length && sel.id() === id));
   const linkRows = links.map(l => row("e:" + linkKey(l), lineSample(status(l), LINK_COLOR[l.type] || "#6b7682"), `${esc(d.elements[l.from].name)} <span class="muted">${esc(l.type.replace("_", " "))}</span> ${esc(d.elements[l.to].name)}`, l.source ? "from " + esc(l.source) : "no source", status(l), "link", linkKey(l), sel.length && sel.id() === "e:" + linkKey(l)));
   const all = [...elRows, ...linkRows];
   const notes = (key, title, lead, ic, color) => (d[key] || []).length ? `<h2>${title}<span class="n">${d[key].length}</span></h2><p class="lead">${lead}</p><div class="rows">${d[key].map(n => `<div class="noterow"><div style="display:flex;gap:8px">${icon(ic, color)}<span>${esc(n.text)}</span></div>${(n.applies_to || []).length ? `<div class="refs" style="margin-left:24px">${n.applies_to.map(refChip).join("")}</div>` : ""}</div>`).join("")}</div>` : "";
   const pains = Object.entries(d.elements).filter(([, e]) => (e.pain_points || []).length || (e.opportunities || []).length);
-  swap($("review"), `<h2>Unconfirmed facts<span class="n">${all.length}</span></h2>
-    <p class="lead">Facts an AI or a document suggested. Confirm the ones the room agrees with; mark the ones nobody knows as unknown.</p>
+  const disagree = S.readonly ? Object.entries(S.where).filter(([, c]) => ["name", "status"].some(k => new Set(Object.values(c).map(x => x[k])).size > 1)) : [];
+  swap($("review"), `${disagree.length ? `<h2>Maps that disagree<span class="n">${disagree.length}</span></h2><p class="lead">These elements are in several maps that name them differently or are more or less sure of them. Open a map to bring it in line.</p>
+    <div class="rows">${disagree.map(([id]) => `<div class="noterow"><div class="refs" style="margin:0 0 4px">${refChip(id)}</div>${areasHtml(id).replace(/<h3>.*?<\/h3>/, "")}</div>`).join("")}</div>` : ""}
+    <h2>Unconfirmed facts<span class="n">${all.length}</span></h2>
+    <p class="lead">${S.readonly ? "Facts an AI or a document suggested. Open the map a fact comes from to confirm it there." : "Facts an AI or a document suggested. Confirm the ones the room agrees with; mark the ones nobody knows as unknown."}</p>
     <div class="rows">${all.join("") || `<div class="done">${icon("i-check", "#137738")} Every element and link is confirmed.</div>`}</div>
     ${notes("open_questions", "Open questions", "Questions to answer before the map is complete.", "i-q", "#2063b0")}
     ${notes("assumptions", "Assumptions", "Things the map takes as given.", "i-q", "#545f6c")}
@@ -1400,7 +1492,57 @@ function renderReview(animate = true) {
   r.querySelectorAll("[data-pick]").forEach(x => x.onclick = e => { if (e.target.closest("button")) return; select(cy.getElementById(x.dataset.pick)); });
   r.querySelectorAll("[data-status]").forEach(b => b.onclick = () => setStatus(b.dataset.kind, b.dataset.ref, b.dataset.status));
   r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goTo(b.dataset.go));
+  bindOpen(r);
 }
+
+// ---------- Read-out ----------
+// Just the Markdown the read-out writes: headings, nested lists and bold.
+function markdown(text) {
+  const out = [], open = [];
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  const close = (to = -1) => { while (open.length && open.at(-1)[0] > to) out.push(`</li></${open.pop()[1]}>`); };
+  for (const line of text.split("\n")) {
+    let m;
+    if ((m = line.match(/^(\s*)(- |(\d+)\. )(.*)$/))) {
+      const indent = m[1].length, tag = m[3] ? "ol" : "ul";
+      close(indent);
+      if (open.at(-1)?.[0] === indent) out.push("</li>");
+      else { out.push(`<${tag}${m[3] ? ` start="${m[3]}"` : ""}>`); open.push([indent, tag]); }
+      out.push(`<li>${inline(m[4])}`);
+    } else if ((m = line.match(/^(#{1,4}) (.*)$/))) { close(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); }
+    else if (line.trim()) { close(); out.push(`<p>${inline(line)}</p>`); }
+    else close();
+  }
+  close();
+  return out.join("");
+}
+let readText = "";
+async function renderRead() {
+  if (!S.doc) return;
+  const box = $("read"), folder = S.files && !here();
+  $("readNote").textContent = folder ? "Every map in this folder, both states, as ontokit read prints it." : S.dirty ? "Includes your unsaved edits." : "The same text ontokit read prints for this map.";
+  try {
+    const res = await fetch(api("api/read"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ doc: S.doc }) });
+    const body = await res.json();
+    readText = res.ok ? body.markdown : "";
+    swap(box, res.ok ? markdown(readText) : `<div class="callout"><b>No read-out yet:</b> ${esc(body.error).replace(/\n/g, "<br>")}</div>`);
+  } catch {
+    readText = "";
+    swap(box, `<div class="callout">The viewer server isn't running. Start it again with ontokit view.</div>`);
+  }
+  [...box.children].slice(0, 24).forEach((c, i) => c.style.animationDelay = `${i * 16}ms`);
+  const byName = new Map(Object.entries(S.doc.elements).map(([id, e]) => [e.name, id]));
+  box.querySelectorAll("b").forEach(b => { const id = byName.get(b.textContent.replace(/\.$/, "")); if (id) { b.className = "go"; b.title = "Show on the map"; b.onclick = () => goTo(id); } });
+  $("copyRead").disabled = $("saveRead").disabled = !readText;
+}
+$("copyRead").onclick = () => navigator.clipboard.writeText(readText).then(() => toast("Copied the read-out as Markdown"), () => toast("Couldn't reach the clipboard; use Download instead"));
+$("saveRead").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([readText], { type: "text/markdown" }));
+  a.download = `${(S.doc.name || "map").toLowerCase().replace(/[^a-z0-9]+/g, "-")}${S.doc.state && !S.files || here() ? "-" + S.doc.state : ""}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
 
 // ---------- Tabs, mode, chrome ----------
 function moveInk(container, active, ink) {
@@ -1414,9 +1556,11 @@ function setTab(tab) {
   moveInk(document.querySelector(".tabs"), document.querySelector(`.tab[data-tab="${tab}"]`), $("tabInk"));
   $("mapView").hidden = $("mapView").inert = tab !== "map";
   $("reviewView").hidden = $("reviewView").inert = tab !== "review";
+  $("readView").hidden = $("readView").inert = tab !== "read";
   $("key").style.setProperty("--key-h", $("key").offsetHeight + "px");
   $("key").classList.toggle("away", tab !== "map");
   if (tab === "review") renderReview();
+  else if (tab === "read") renderRead();
   else requestAnimationFrame(() => cy.resize());
 }
 function setMode(mode) {
@@ -1463,14 +1607,18 @@ async function save() {
   btn.classList.add("busy"); btn.innerHTML = `${icon("i-reload")}Saving`; bump(btn);
   const layout = { _layout: LAYOUT, _orient: S.orient, ...Object.fromEntries(cy.nodes().filter(n => !n.isParent() && !n.hasClass("leaving")).map(n => [n.id(), { x: Math.round(n.position().x), y: Math.round(n.position().y) }])) };
   try {
-    const res = await fetch("api", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ doc: S.doc, layout, mtime: S.mtime }) });
+    const res = await fetch(api(), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ doc: S.doc, layout, mtime: S.mtime }) });
     const body = await res.json();
     if (res.ok) {
       S.mtime = body.mtime; S.errors = []; markDirty(false);
+      if (S.files) { S.where = body.where; sync(); }
       if (JSON.stringify(body.changes) !== JSON.stringify(S.changes)) { S.changes = body.changes; sync(); renderKey(); }
       btn.innerHTML = `${icon("i-check")}Saved`; bump(btn);
       setTimeout(() => { btn.innerHTML = `${icon("i-save")}Save`; bump(btn); }, 1400);
-      toast(body.changed ? `Saved ${esc(body.saved)}` : "Saved the layout; the map itself had no changes");
+      // Another map that shares an element still uses its old name: say so, since only that map can change it.
+      const drift = Object.entries(S.where).flatMap(([id, copies]) => Object.entries(copies).filter(([r, c]) => r !== here() && S.doc.elements[id] && c.name !== S.doc.elements[id].name)
+        .map(([r, c]) => `${esc(areaName(r))} still calls ${esc(S.doc.elements[id].name)} “${esc(c.name)}”`));
+      toast((body.changed ? `Saved ${esc(here() || body.saved)}` : "Saved the layout; the map itself had no changes") + (drift.length ? `. ${drift[0]}${drift.length > 1 ? `, and ${drift.length - 1} more` : ""}.` : ""), [], drift.length ? 7000 : 2600);
       if (!selected().length) renderPane();
     } else if (res.status === 409) {
       btn.innerHTML = `${icon("i-save")}Save`;
@@ -1480,6 +1628,7 @@ async function save() {
       S.errors = body.errors;
       select(null);
       toast(`Not saved: ${plural(body.errors.length, "problem")} listed on the right`);
+      if (S.tab === "read") renderRead();
     }
   } catch {
     btn.innerHTML = `${icon("i-save")}Save`;
@@ -1496,6 +1645,82 @@ function showStale() {
   b.innerHTML = `<span><b>${esc(S.file)}</b> changed on disk. Your unsaved edits can't be saved over it.</span><button class="btn small primary" id="reloadNow">${icon("i-reload")}Reload and discard my edits</button>`;
   document.querySelector("main").append(b);
   $("reloadNow").onclick = () => { b.classList.add("out"); setTimeout(() => b.remove(), 220); staleShown = false; markDirty(false); load(true); };
+}
+
+// ---------- Folders: one state's maps combined, or one map ----------
+function header(name, state) {
+  $("name").textContent = name; document.title = `${name} · OntoKit`;
+  $("state").textContent = state; $("state").className = "state " + (state === "current" ? "current" : "");
+  const other = S.files && otherState(state);
+  $("state").disabled = !other;
+  $("state").title = other ? `Switch to the ${state === "current" ? "future" : "current"} state` : "";
+  $("where").disabled = !S.files;
+  $("file").textContent = !S.files ? S.file : here() || `all ${state} maps`;
+}
+// The same view in the other state: the combined map, or this area's other map.
+function otherState(state) {
+  const want = state === "current" ? "future" : "current";
+  if (!here()) return S.files.some(f => f.state === want) ? `?state=${want}` : null;
+  const dir = here().replace(/[^/]*$/, ""), twins = S.files.filter(f => f.state === want && f.file.replace(/[^/]*$/, "") === dir);
+  return twins.length === 1 ? fileLink(twins[0].file) : null;
+}
+function openWhere() {
+  if (popClose) return closePop();
+  const r = $("where").getBoundingClientRect(), states = [...new Set(S.files.map(f => f.state).filter(s => s === "current" || s === "future"))].sort();
+  const row = (search, title, sub, on) => `<button data-open="${esc(search)}" aria-current="${on}"><span>${title}</span><small>${sub}</small></button>`;
+  openPop(r.left, r.bottom + 6, `<h3>All areas, read-only</h3><div class="linklist">${states.map(s => row(`?state=${s}`, `${icon("i-area")}Every ${s} map`, plural(S.files.filter(f => f.state === s).length, "map"), !here() && S.doc?.state === s)).join("")}</div>
+    <h3>One map, to edit</h3><div class="linklist">${S.files.map(f => row(fileLink(f.file), `${f.problem ? icon("i-pain", "#c83122") : ""}${esc(f.name)}${f.state ? ` <small>${esc(f.state)}</small>` : ""}`, esc(f.file), here() === f.file)).join("")}</div>`,
+    p => { p.classList.add("areas"); bindOpen(p); }, "top left");
+  $("where").setAttribute("aria-expanded", "true");
+  const close = popClose;
+  popClose = () => { close(); $("where").setAttribute("aria-expanded", "false"); };
+}
+function bindOpen(el) {
+  el.querySelectorAll("[data-open]").forEach(b => b.onclick = e => { e.stopPropagation(); open(b.dataset.open, b.dataset.sel); });
+}
+async function open(search, id) {
+  closePop();
+  if (search === S.search) return id && S.doc?.elements[id] && goTo(id);
+  if (S.dirty) return toast("Save or undo your edits before opening another map", [{ label: "Save", primary: true, run: save }], 6000);
+  history.pushState(null, "", search || location.pathname);
+  await reopen(id);
+}
+// Fade the map out, load the other one from scratch and zoom it in.
+async function reopen(id) {
+  S.moving = true; S.search = location.search;
+  $("graph").classList.remove("ready");
+  await new Promise(r => setTimeout(r, MOVE ? 260 : 0));
+  cy.elements().remove();
+  S.doc = null; S.focus = null; S.query = ""; $("search").value = "";
+  [S.marks, S.hiddenTypes, S.hiddenStatus, S.hiddenAreas].forEach(s => s.clear());
+  setMode("view");
+  try { await load(); } finally { S.moving = false; }
+  if (id && S.doc?.elements[id]) goTo(id);
+}
+window.onpopstate = () => {
+  if (!S.dirty) return reopen();
+  history.pushState(null, "", S.search || location.pathname);
+  toast("Save or undo your edits before opening another map", [{ label: "Save", primary: true, run: save }], 6000);
+};
+function showClashes(data) {
+  const c = $("clash"), name = id => Object.values(data.where[id])[0].name;
+  c.innerHTML = `<div class="card"><h2>${icon("i-pain", "#c83122")}${data.clashes.length === 1 ? "Two maps use one id" : "These maps use ids"} for different things</h2>
+    <p class="muted">An id means the same thing in every ${esc(data.state)} map in this folder, so they can't be combined until it does. Rename the id in one map, or give it the same type. This view comes back by itself once they agree.</p>
+    ${data.clashes.map(id => { const copies = Object.entries(data.where[id]);
+      return `<div class="clash-row"><b>“${esc(name(id))}”</b> <span class="muted">(${esc(id)})</span> is ${copies.map(([r, x]) => `${aType(x.type)} in ${esc(areaName(r))}`).join(" but ")}.<div class="refs">${copies.map(([r]) => openBtn(r, id, `Open ${areaName(r)}`)).join("")}</div></div>`; }).join("")}</div>`;
+  bindOpen(c);
+  c.hidden = false;
+  $("mapView").classList.add("clashing");
+  if (!S.doc) $("pane").innerHTML = "";
+}
+function hideClashes() { $("clash").hidden = true; $("mapView").classList.remove("clashing"); }
+// Maps of this state that can't be read or have errors are left out of the combined map, and said so.
+function leftOut(rels) {
+  let b = $("leftout");
+  if (!rels.length) { if (b) { b.id = ""; b.classList.add("out"); setTimeout(() => b.remove(), 220); } return; }
+  if (!b) { b = document.createElement("div"); b.className = "banner"; b.id = "leftout"; b.setAttribute("role", "status"); document.querySelector("main").append(b); }
+  b.innerHTML = `<span>${rels.length === 1 ? "One map is" : `${rels.length} maps are`} left out because ${rels.length === 1 ? "it can't be read or has errors" : "they can't be read or have errors"}.</span>${rels.map(r => openBtn(r, "", `Open ${r}`)).join("")}`;
+  bindOpen(b);
 }
 
 // While the file can't be read (usually mid-edit), keep the last good map and say so calmly.
@@ -1516,18 +1741,23 @@ function hideUnreadable() {
 }
 
 async function load(live = false) {
-  const data = await (await fetch("api")).json();
-  S.file = data.file;
-  if (data.unreadable) { S.mtime = data.mtime; showUnreadable(data.unreadable); return; }
-  hideUnreadable();
-  document.body.classList.toggle("readonly", !!data.readonly); // a combined map of a folder: edit each file instead
+  const data = await (await fetch(api())).json();
+  S.file = data.file; S.files = data.files || null; S.readonly = !!data.readonly;
+  document.body.classList.toggle("readonly", S.readonly); // a combined map of a folder: edit each map instead
+  leftOut(data.left_out || []);
+  if (data.unreadable || data.clashes) {
+    S.mtime = data.mtime;
+    header(S.doc?.name || data.file.replace(/\/$/, ""), S.doc?.state || data.state);
+    if (data.clashes) showClashes(data); else showUnreadable(data.unreadable);
+    return;
+  }
+  hideUnreadable(); hideClashes();
+  S.where = data.where || {}; S.linksIn = data.links_in || {};
   live = live && !!S.doc; // the first good read after an unreadable start sets the map up from scratch
   S.doc = data.doc; S.doc.elements ||= {}; S.mtime = data.mtime; S.errors = data.errors; S.file = data.file;
   S.changes = data.changes; LINK_RULES = data.rules;
   past = []; snap = JSON.stringify(S.doc); $("undo").disabled = true;
-  $("name").textContent = S.doc.name; document.title = `${S.doc.name} · OntoKit`;
-  $("state").textContent = S.doc.state; $("state").className = "state " + (S.doc.state === "current" ? "current" : "");
-  $("file").textContent = data.file;
+  header(S.doc.name, S.doc.state);
   if (!live) {
     const els = S.doc.elements;
     const leaves = Object.keys(els).filter(id => !Object.values(els).some(e => e.parent === id));
@@ -1555,6 +1785,7 @@ async function load(live = false) {
   }
   renderKey(); renderCounts(); renderPane();
   if (S.tab === "review") renderReview();
+  if (S.tab === "read") renderRead();
   if (S.errors.length && !live) {
     const closed = document.body.classList.contains("panel-off");
     toast(`${plural(S.errors.length, "problem")} in this file. ${closed ? "The side panel lists them." : "See the panel on the right."}`, closed ? [{ label: "Show panel", run: () => setPanel(true) }] : [], closed ? 6000 : 4000);
@@ -1562,8 +1793,8 @@ async function load(live = false) {
 }
 async function poll() {
   try {
-    const { mtime } = await (await fetch("api/mtime")).json();
-    if (mtime !== S.mtime) { if (S.dirty) showStale(); else await load(true); }
+    const { mtime } = await (await fetch(api("api/mtime"))).json();
+    if (mtime !== S.mtime && !S.moving) { if (S.dirty) showStale(); else await load(true); }
   } catch { /* server stopped; keep the page as it is */ }
   setTimeout(poll, 1500);
 }
@@ -1572,6 +1803,8 @@ async function poll() {
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => setTab(t.dataset.tab));
 document.querySelectorAll(".seg button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
 $("save").onclick = save;
+$("where").onclick = openWhere;
+$("state").onclick = () => { const to = otherState(S.doc.state); if (to) open(to, selected().length && selected().isNode() ? selected().id() : null); };
 $("add").onclick = addElement;
 $("link").onclick = startLink;
 $("del").onclick = deleteSelected;
@@ -1629,7 +1862,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape") { if (popClose) closePop(); else if (S.linkFrom !== null) cancelLink(); else if (selected().length) select(null); else if (S.focus) unfocus(); }
   else if ((e.key === "Delete" || e.key === "Backspace") && S.mode === "edit") deleteSelected();
 });
-document.addEventListener("pointerdown", e => { if (popClose && !e.target.closest(".pop, #add")) closePop(); });
+document.addEventListener("pointerdown", e => { if (popClose && !e.target.closest(".pop, #add, #where")) closePop(); });
 window.onbeforeunload = () => S.dirty || undefined;
 window.onresize = () => { cy.resize(); moveInk(document.querySelector(".tabs"), document.querySelector(".tab[aria-selected=true]"), $("tabInk")); };
 

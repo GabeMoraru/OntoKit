@@ -3,6 +3,6 @@
   "owner": { "name": "Gabe Moraru", "url": "https://github.com/GabeMoraru" },
   "description": "OntoKit: map business processes before automating them.",
   "plugins": [
-    { "name": "ontokit", "source": "./", "description": "Skills and validation for .onto.yaml process maps." }
+    { "name": "ontokit", "source": "./", "description": "Skills, validation and a viewer for OntoKit bundles: business maps that people and coding agents share." }
   ]
 }

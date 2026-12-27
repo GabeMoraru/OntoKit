@@ -322,6 +322,7 @@
   .askcard .actions { margin-top: 18px; gap: 8px; }
   .btn.big { height: 40px; padding: 0 16px; font-size: 14px; }
   .btn kbd { font-family: inherit; font-size: 11px; line-height: 16px; font-weight: 600; min-width: 18px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--rule); color: var(--ink-2); }
+  .btn.primary kbd { color: var(--ink); border-color: var(--casing); }
   .askcard:focus { outline: none; }
   body[data-tab="review"] aside [data-status="confirmed"] { display: none; } /* the card asks; a second Confirm beside it would sign less than it says */
   .askfoot { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule-soft); font-size: 12px; color: var(--ink-2); }
@@ -670,26 +671,25 @@ function edgeData(l, i) {
 
 const P = v => n => n.data(v);
 // A step box grows to fit its name, wrapped the way cytoscape 3.35 wraps it: it adds each word with the space
-// after it while the line stays within 134px. A word longer than that stays whole, so the box widens instead.
+// after it while the line stays within 148px. A word longer than that stays whole, so the box widens instead.
 const measure = document.createElement("canvas").getContext("2d");
-function stepBox(n, size = 15) {
-  const most = size === 15 ? 134 : 148;
-  measure.font = `normal 600 ${size}px system-ui, -apple-system, sans-serif`;
+function stepBox(n) {
+  measure.font = "normal 600 17px system-ui, -apple-system, sans-serif";
   const width = t => Math.ceil(measure.measureText(t).width);
   let lines = 1, line = "", widest = 0;
   for (const part of n.data("label").match(/\S+\s*/g) || []) {
-    if (line && width(line + part) > most) { lines++; line = ""; }
+    if (line && width(line + part) > 148) { lines++; line = ""; }
     line += part;
     widest = Math.max(widest, width(part.trim()));
   }
-  return { w: Math.max(most + 16, widest + 16), h: Math.max(54, size * lines + 24) };
+  return { w: Math.max(164, widest + 16), h: Math.max(54, 17 * lines + 24) };
 }
 const FADE = REDUCED ? "0ms" : "220ms";
 const STYLE = [
   { selector: "node", style: {
       label: "data(label)", "font-family": "system-ui, -apple-system, sans-serif",
-      "font-size": 13, "font-weight": 600, color: "#1c2735", "text-valign": "bottom", "text-margin-y": 6,
-      "text-wrap": "wrap", "text-max-width": 100, "text-outline-color": "#f3f8f4", "text-outline-width": 2.5, "text-outline-opacity": 1,
+      "font-size": 15, "font-weight": 600, color: "#1c2735", "text-valign": "bottom", "text-margin-y": 6,
+      "text-wrap": "wrap", "text-max-width": 112, "text-outline-color": "#f3f8f4", "text-outline-width": 2.5, "text-outline-opacity": 1,
       width: 30, height: 30, shape: n => TYPES[n.data("type")]?.shape || "ellipse",
       "background-color": "data(tint)", "border-color": "data(color)", "border-width": 1.75,
       "background-image": P("bg"), "background-position-x": P("bgpx"), "background-position-y": P("bgpy"),
@@ -700,18 +700,15 @@ const STYLE = [
       "transition-property": "opacity, border-width, underlay-opacity, underlay-padding, underlay-color, background-color, border-color, text-opacity",
       "transition-duration": FADE, "transition-timing-function": "ease-out-cubic" } },
   { selector: "node[type = 'step']", style: {
-      width: n => stepBox(n).w, height: n => stepBox(n).h, "text-valign": "center", "text-margin-y": 0, "text-max-width": 134, "font-size": 15,
+      width: n => stepBox(n).w, height: n => stepBox(n).h, "text-valign": "center", "text-margin-y": 0, "text-max-width": 148, "font-size": 17,
       "text-outline-width": 0, "border-width": 2, "corner-radius": 7 } },
   { selector: "node[kind = 'trigger'], node[kind = 'outcome']", style: { "corner-radius": 23 } },
-  { selector: "node[kind = 'decision']", style: { shape: "diamond", width: 72, height: 72, "text-valign": "top", "text-margin-y": -7, "text-outline-width": 3, "font-size": 14, "text-max-width": 150 } },
+  { selector: "node[kind = 'decision']", style: { shape: "diamond", width: 72, height: 72, "text-valign": "top", "text-margin-y": -7, "text-outline-width": 3, "text-max-width": 176 } },
   { selector: ":parent", style: {
       shape: "round-rectangle", "corner-radius": 12, "background-color": "#e8eff9", "background-opacity": 0.6, "border-width": 1.25,
-      "text-valign": "top", "text-halign": "center", "text-margin-y": 26, "font-size": 12, "font-weight": 700, color: "#545f6c",
-      padding: 34, "text-outline-width": 0, "text-wrap": "none", "font-size": 11, color: "#223e61" } },
+      "text-valign": "top", "text-halign": "center", "text-margin-y": 30, "font-weight": 700, color: "#545f6c",
+      padding: 34, "text-outline-width": 0, "text-wrap": "none", "font-size": 15, color: "#223e61" } },
   { selector: "node.tb[kind = 'decision']", style: { "text-valign": "center", "text-halign": "left", "text-margin-y": 0, "text-margin-x": -8 } },
-  { selector: "node.far[type = 'step']", style: { width: n => stepBox(n, 17).w, height: n => stepBox(n, 17).h, "text-max-width": 148, "font-size": 17 } },
-  { selector: "node.far[kind = 'decision']", style: { width: 72, height: 72, "text-max-width": 176 } },
-  { selector: "node.far:parent", style: { "font-size": 15, "text-margin-y": 30 } },
   { selector: "node[status = 'assumed']", style: { "border-style": "dashed", "border-dash-pattern": [6, 3] } },
   { selector: "node[status = 'unknown']", style: { "border-style": "dotted", "background-color": "#fcfefc" } },
   { selector: "node[chg != '']", style: { "bounds-expansion": 64 } },
@@ -724,13 +721,12 @@ const STYLE = [
       "source-endpoint": e => e.data("se") || "outside-to-node", "target-endpoint": e => e.data("te") || "outside-to-node",
       opacity: 0.75, "font-size": 12, "font-weight": 600, color: "#2f3a47", "text-rotation": "autorotate",
       "text-background-color": "#f3f8f4", "text-background-opacity": 1, "text-background-padding": 2, "text-background-shape": "round-rectangle",
-      label: "", "text-opacity": 0, "source-label": "", "source-text-offset": e => e.data("ld") || 24, "source-text-rotation": "none", "font-size": 12,
+      label: "", "text-opacity": 0, "source-label": "", "source-text-offset": e => e.data("ld") || 24, "source-text-rotation": "none", "font-size": 14,
       "transition-property": "opacity, width, line-color, text-opacity, line-outline-width",
       "transition-duration": FADE, "transition-timing-function": "ease-out-cubic" } },
   { selector: "edge[type = 'next']", style: {
       width: 5, "line-color": "#f8ca65", "line-outline-width": 1.25, "line-outline-color": "#865725",
-      "target-arrow-shape": "triangle", "target-arrow-color": "#865725", "arrow-scale": 0.9, opacity: 1, "source-label": "data(cond)", "text-opacity": 1, "text-rotation": "none", "font-size": 12 } },
-  { selector: "edge.far[type = 'next']", style: { "font-size": 15, "text-wrap": "wrap", "text-max-width": 92 } },
+      "target-arrow-shape": "triangle", "target-arrow-color": "#865725", "arrow-scale": 0.9, opacity: 1, "source-label": "data(cond)", "text-opacity": 1, "text-rotation": "none", "font-size": 15, "text-wrap": "wrap", "text-max-width": 92 } },
   // Arrowheads mean something moves: information travels the way the arrow points. Plain lines are relationships.
   { selector: "edge[type = 'writes'], edge[type = 'feeds']", style: { "target-arrow-shape": "triangle" } },
   { selector: "edge[type = 'reads']", style: { "source-arrow-shape": "triangle" } },
@@ -753,6 +749,7 @@ const STYLE = [
   { selector: "node.mark[kind = 'decision']", style: { "underlay-shape": "ellipse" } },
   { selector: "node.off", style: { opacity: 0.06, "text-opacity": 0, events: "no" } },
   { selector: "node.away", style: { opacity: 0, "transition-duration": REDUCED ? "0ms" : "90ms" } },
+  { selector: "node.arriving", style: { opacity: 0, "transition-duration": "0ms" } },
   { selector: "edge.off", style: { "transition-duration": REDUCED ? "0ms" : "90ms", opacity: 0, "text-opacity": 0, events: "no" } },
 ];
 
@@ -850,10 +847,8 @@ const TB = () => S.orient === "TB";
 const toXY = (u, v) => (TB() ? { x: v, y: u } : { x: u, y: v });
 const toUV = p => (TB() ? { u: p.y, v: p.x } : { u: p.x, v: p.y });
 // How far a band's row reaches before and after its elements' centres, labels included.
-// The view of every process is seen from further away, so it is lettered larger.
-const FAR = () => S.multi && !S.view;
-function dress() { cy.nodes().stop(true, true); cy.nodes().toggleClass("tb", TB()); cy.elements().toggleClass("far", FAR()); }
-const ROW = () => (TB() ? { before: 54, after: 54 } : { before: 18, after: 46 });
+function dress() { cy.nodes().toggleClass("tb", TB()); }
+const ROW = () => (TB() ? { before: 54, after: 54 } : { before: 18, after: 58 });
 function extent(n) {
   const bb = n.isParent() ? n.boundingBox({ includeLabels: false }) : null;
   const w = bb ? bb.w : n.width(), h = bb ? bb.h : n.height();
@@ -887,7 +882,7 @@ function runLayout(animate = true) {
   spine.forEach(n => { if (n.parent().length && spine.contains(n.parent())) g.setParent(n.id(), n.parent().id()); });
   const flowEdges = lines.filter("[type = 'next']").filter(e => spine.contains(e.source()) && spine.contains(e.target()) && !e.source().isParent() && !e.target().isParent());
   flowEdges.forEach(e => g.setEdge(e.source().id(), e.target().id(), { minlen: 1, weight: 2,
-    width: e.data("cond") ? Math.min(FAR() ? 92 : 180, e.data("cond").length * (FAR() ? 8 : 6.5)) : 0, height: e.data("cond") ? 16 : 0, labelpos: "c" }, e.id()));
+    width: e.data("cond") ? Math.min(92, e.data("cond").length * 8) : 0, height: e.data("cond") ? 16 : 0, labelpos: "c" }, e.id()));
   if (spine.length) dagre.layout(g);
   spine.forEach(n => { const d = g.node(n.id()); if (d && !n.isParent() && d.x != null) at[n.id()] = toUV({ x: d.x, y: d.y }); });
   flowEdges.forEach(e => {
@@ -931,7 +926,7 @@ function runLayout(animate = true) {
   }
   // Columns along the flow, and the gaps between them where supporting elements sit, clear of the lines that drop from steps.
   const cols = [...new Set(leaves.map(n => Math.round(at[n.id()].u)))].sort((a, b) => a - b).filter((u, i, a) => !i || u - a[i - 1] > 20);
-  const stepU = TB() ? 54 : 150;
+  const stepU = TB() ? 54 : 164;
   const pitch = cols.length > 1 ? Math.max((cols[cols.length - 1] - cols[0]) / (cols.length - 1), stepU + room) : stepU + room;
   const gaps = cols.length ? [cols[0] - pitch / 2, ...cols.slice(1).map((u, i) => (u + cols[i]) / 2), cols[cols.length - 1] + pitch / 2] : [0];
   const framed = spine.some(n => n.isParent()) ? 46 : 0;
@@ -1041,7 +1036,7 @@ function planLanes(pos) {
       list.forEach((x, i) => { x.e.data(x.end, us[i] - b.u); startU.set(x.e.id() + x.end, us[i]); });
     } else {
       // Out of the side: the line nearest the end of its row takes the innermost lane, from the lowest point.
-      const lim = Math.max(2, b.hv - 4), sign = tb ? -1 : 1, base = tb ? b.hu + 12 : 58;
+      const lim = Math.max(2, b.hv - 4), sign = tb ? -1 : 1, base = tb ? b.hu + 12 : 94;
       const vs = spread(list.map((_, i) => b.v + (list.length - 1) / 2 * 5 - i * 5).reverse(), 5, b.v - lim, b.v + lim).reverse();
       list.forEach((x, i) => { x.e.data(x.end, vs[i] - b.v); x.e.data(x.end + "l", sign * (base + LANE * i)); startU.set(x.e.id() + x.end, b.u + sign * (base + LANE * i)); });
     }
@@ -1144,12 +1139,12 @@ function routeEdges(edges = stageEdges(), replan = true) {
     } else if (kind === "cross") {
       const down = band(s) < band(t), U = down ? s : t, L = down ? t : s, Ub = box(U), Lb = box(L);
       const uEnd = down ? "so" : "to", lEnd = down ? "to" : "so", sign = tb ? -1 : 1;
-      const ev = Ub.v + (e.data(uEnd) || 0), lu = Ub.u + (e.data(uEnd + "l") || 58), eu = Lb.u + (e.data(lEnd) || 0), y = entryV(band(L), lane);
+      const ev = Ub.v + (e.data(uEnd) || 0), lu = Ub.u + (e.data(uEnd + "l") || 94), eu = Lb.u + (e.data(lEnd) || 0), y = entryV(band(L), lane);
       path = [[Ub.u + sign * Ub.hu, ev], [lu, ev], [lu, y], [eu, y], [eu, Lb.v - Lb.hv]];
       if (!down) path.reverse();
     } else { // same band: out of the side, along a channel below the band, back in
       const sign = tb ? -1 : 1, y = chanV(band(s), lane);
-      const av = A.v + (e.data("so") || 0), bv = B.v + (e.data("to") || 0), au = A.u + (e.data("sol") || 58), bu = B.u + (e.data("tol") || 58);
+      const av = A.v + (e.data("so") || 0), bv = B.v + (e.data("to") || 0), au = A.u + (e.data("sol") || 94), bu = B.u + (e.data("tol") || 94);
       path = [[A.u + sign * A.hu, av], [au, av], [au, y], [bu, y], [bu, bv], [B.u + sign * B.hu, bv]];
     }
     // Drop zero-length legs, then hand Cytoscape the bends relative to the straight line between the two nodes.
@@ -1168,12 +1163,12 @@ function routeEdges(edges = stageEdges(), replan = true) {
 }
 // Put each line's verb on its own route where it overlaps no element and no other verb.
 function placeLabels(routes) {
-  const boxes = stage().not(":parent").map(n => { const p = n.position(), w = isSpine(n) ? n.width() / 2 + 4 : 50, h = n.height() / 2 + 4;
-    return { x1: p.x - w, x2: p.x + w, y1: p.y - h, y2: p.y + h + (isSpine(n) ? 0 : 44) }; });
+  const boxes = stage().not(":parent").map(n => { const p = n.position(), w = isSpine(n) ? n.width() / 2 + 4 : 56, h = n.height() / 2 + 4;
+    return { x1: p.x - w, x2: p.x + w, y1: p.y - h, y2: p.y + h + (isSpine(n) ? 0 : 50) }; });
   const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
   const placed = [];
   routes.filter(([e]) => e.data("text")).sort((a, z) => a[0].data("text").length - z[0].data("text").length).forEach(([e, pts]) => {
-    const long = e.data("text").length * (FAR() ? 8 : 6.4), w = (FAR() ? Math.min(92, long) : long) + 10, h = FAR() ? 16 * Math.ceil(long / 92) : 16, segs = [];
+    const flow = e.data("type") === "next", long = e.data("text").length * (flow ? 8 : 7.4), w = (flow ? Math.min(92, long) : long) + 10, h = flow ? 16 * Math.ceil(long / 92) : 17, segs = [];
     let run = 0;
     for (let i = 1; i < pts.length; i++) { const len = Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y); segs.push({ a: pts[i - 1], b: pts[i], at: run, len }); run += len; }
     let best = null;
@@ -1818,12 +1813,15 @@ function renderReview(animate = true) {
   const r = $("review"), was = r.querySelector(".trip i")?.style.getPropertyValue("--to");
   if (!animate && r.childElementCount && S.shown.review === html) return; // facts came back the same: let the card finish arriving
   S.shown.review = html;
-  const below = () => [...r.querySelectorAll(".askcard ~ *")], topOf = () => below()[0]?.getBoundingClientRect().top, y0 = topOf();
+  const below = () => [...r.querySelectorAll(".askcard ~ *")], title = x => x.tagName === "H2" && x.firstChild.textContent;
+  const old = new Map(below().filter(title).map(x => [title(x), x.getBoundingClientRect().top]));
   swap(r, html, false);
-  const slide = y0 - topOf(); // the lists under the card slide to their new place instead of jumping
-  if (animate && slide && !REDUCED) below().forEach(x => x.animate([{ transform: `translateY(${slide}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(0.16,1,0.3,1)" }));
   const ink = r.querySelector(".trip i");
   if (ink && was) { const to = ink.style.getPropertyValue("--to"); ink.style.setProperty("--to", was); void ink.offsetWidth; ink.style.setProperty("--to", to); }
+  // Each list under the card slides from where it was instead of jumping.
+  let slide = 0;
+  if (animate && !REDUCED) below().map(x => { if (title(x)) slide = old.has(title(x)) ? old.get(title(x)) - x.getBoundingClientRect().top : 0; return [x, slide]; })
+    .forEach(([x, y]) => y && x.animate([{ transform: `translateY(${y}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(0.16,1,0.3,1)" }));
   if (animate) r.querySelector(".askcard")?.classList.add("enter");
   bindReview(now);
   if (now && S.card !== now.on && !cy.$(":selected").length) { S.card = now.on; renderPane(); }
@@ -1979,11 +1977,12 @@ function drawLife(id, o, animate, rowH = 60) {
       ${states.map((_, i) => `<circle class="station ${i && !into(i) ? "ask" : ""}" style="--i:${i}" cx="${x(i)}" cy="${Y}" r="9"/>`).join("")}
       ${paths.map(([k, p]) => `<circle class="runner" data-run="${esc(k)}" r="6" style="offset-path:path('${p}')"/>`).join("")}</svg>
     ${states.map((s, i) => `<div class="statename" style="left:${W * i}px;width:${W}px;--i:${i}"><b>${esc(s.replace(/-/g, " "))}</b></div>`).join("")}${asks.map(([a, b]) => `<div class="statename why" style="left:${W * a}px;width:${W * (b - a + 1)}px;--i:${b}"><span>Nobody said how it gets ${b > a ? "to these" : "here"}</span></div>`).join("")}${labels.join("")}</div>
-    ${loose.length ? `<p class="lead">Also: ${loose.map(([k, a]) => `<button class="plainlink" data-act="${esc(k)}">${esc(a.name)}</button>`).join(", ")}</p>` : ""}`;
+    ${also(loose)}`;
   const tallest = Math.max(0, ...[...box.querySelectorAll(".act")].map(b => b.offsetHeight + 6));
   if (tallest > rowH) return drawLife(id, o, animate, tallest);
   box.querySelectorAll("[data-act]").forEach(b => b.onclick = () => showAction(b.dataset.act));
 }
+const also = list => list.length ? `<p class="lead">Also: ${list.map(([k, a]) => `<button class="plainlink" data-act="${esc(k)}">${esc(a.name)}</button>`).join(", ")}</p>` : "";
 // On a narrow page the road runs down it: each state, then what can happen from there.
 function drawLifeDown(box, states, actions) {
   const at = s => states.indexOf(s), into = i => actions.some(([, a]) => at(a.to) === i), say = s => esc(s.replace(/-/g, " "));
@@ -1991,7 +1990,7 @@ function drawLifeDown(box, states, actions) {
   box.innerHTML = `<ol class="down">${states.map((s, i) => {
     const here = actions.filter(([, a]) => first(a) === i), on = here.some(([, a]) => at(a.to) === i + 1);
     return `<li class="${i && !into(i) ? "ask" : ""} ${on ? "on" : ""}"><b>${say(s)}</b>${i && !into(i) ? `<span class="q">Nobody said how it gets here</span>` : ""}
-      ${here.map(([k, a]) => { const rest = a.from.filter(f => at(f) !== i); return `<button class="act" data-act="${esc(k)}"><b>${esc(a.name)}</b><span>${esc((a.by || []).map(nameOf).join(" or ") || "nobody named")}${a.approval ? `, ${esc(nameOf(a.approval))} approves` : ""}</span>${at(a.to) === i + 1 ? "" : `<span>Goes to ${say(a.to || "no named state")}${rest.length ? `, also from ${rest.map(say).join(", ")}` : ""}</span>`}</button>`; }).join("")}</li>`; }).join("")}</ol>`;
+      ${here.map(([k, a]) => { const rest = a.from.filter(f => at(f) !== i); return `<button class="act" data-act="${esc(k)}"><b>${esc(a.name)}</b><span>${esc((a.by || []).map(nameOf).join(" or ") || "nobody named")}${a.approval ? `, ${esc(nameOf(a.approval))} approves` : ""}</span>${at(a.to) === i + 1 ? "" : `<span>Goes to ${say(a.to || "no named state")}${rest.length ? `, also from ${rest.map(say).join(", ")}` : ""}</span>`}</button>`; }).join("")}</li>`; }).join("")}</ol>${also(actions.filter(([, a]) => first(a) === Infinity))}`;
   const y = [...box.querySelectorAll("li")].map(l => l.offsetTop + 11);
   box.querySelector("ol").insertAdjacentHTML("beforeend", actions.filter(([, a]) => at(a.to) >= 0 && first(a) < Infinity).map(([k, a]) => `<i class="runner" data-run="${esc(k)}" style="offset-path:path('M11 ${y[first(a)]}V${y[at(a.to)]}')"></i>`).join(""));
   box.querySelectorAll("[data-act]").forEach(b => b.onclick = () => showAction(b.dataset.act));
@@ -2350,12 +2349,17 @@ function placeSaved(animate = false) {
 function setView(id) {
   if ((id || null) === S.view) return;
   cy.nodes().stop(true, true); keepPos(); if (selected().length) select(null);
+  const was = cy.nodes().not(".off, .away");
   S.view = id || null; S.focus = null; S.hiddenTypes.clear();
   if (MOVE) cy.edges().addClass("moving"); // new lines wait until their ends arrive
   if (!id) { S.stage = null; hideSupport(); }
   else {
     const steps = cy.getElementById(id).descendants();
     S.stage = new Set(cy.getElementById(id).union(steps).union(steps.neighborhood("node").filter(n => !isSpine(n))).map(n => n.id()));
+  }
+  if (MOVE) { // what comes in waits for what leaves
+    const fresh = stage().not(was).not(":parent").addClass("arriving");
+    setTimeout(() => fresh.removeClass("arriving"), 200);
   }
   afterKey();
   if (REDUCED) [$("graph"), $("plane")].forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 })); // the new view fades in; nothing travels

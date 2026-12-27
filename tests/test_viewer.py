@@ -31,6 +31,7 @@ def test_a_future_says_what_changes_for_each_role():
     rows = {(r["kind"], r["on"]): r for r in roles["buyer"]["rows"]}
     assert set(rows) == {("gone", "chase-supplier"), ("new", "approve-chase"), ("changed", "expedite-late-po")}
     assert rows["gone", "chase-supplier"]["after"] == ["[[exception-agent]] will do this, as [[flag-late-po]]."]
+    assert {"It is done by hand.", "It takes 15 minutes.", "It happens 40 times a week."} <= set(rows["gone", "chase-supplier"]["before"])
     assert roles["ap-clerk"] == {"role": "ap-clerk", "rows": [], "same": ["match-invoice", "resolve-mismatch"]}
     assert len(roles["supplier"]["rows"]) == 1
     doc = load(EXAMPLE)[0]

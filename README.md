@@ -2,7 +2,7 @@
 
 A plain-text map of how a business works: its processes and steps, the roles and systems involved, the business objects they create and change, and the rules and measures that govern them. Stakeholders see it as a process diagram and confirm what's true; coding agents read it to learn the business's words, records and rules before they build.
 
-![The inbound supply example in the OntoKit viewer: each process runs left to right in its own frame, and the roles, systems and objects it relies on sit in bands below, every link labelled](https://github.com/GabeMoraru/ontokit/raw/main/docs/viewer.png)
+![The inbound supply example in the OntoKit viewer: the steps for receiving goods run left to right in their frame, and the roles, systems and objects they rely on sit in bands below, every link labelled](https://github.com/GabeMoraru/ontokit/raw/main/docs/viewer.png)
 
 A map is a **bundle**: a folder of Markdown files, one per concept, with the facts in YAML front matter and longer text in the body. An LLM can write it from a conversation, people review it in a pull request, and an agent reads only the files it needs.
 

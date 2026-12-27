@@ -11,6 +11,11 @@ LINKS = {"performs": "{a} does {b}.", "uses": "{a} uses {b}.", "reads": "{a} loo
          "owns": "{a} is responsible for {b}.", "located_at": "{a} is at {b}.", "related": "{a} {label} {b}."}
 
 
+# The usual step properties, said the way a person would; any other one is named as it is written.
+SAID = {("automation", "manual"): "It is done by hand.", ("automation", "partial"): "It is partly automated.", ("automation", "automated"): "It is automated.",
+        "handling_time": "It takes {v}.", "wait_time": "It waits {v}.", "volume": "It happens {v}.", "frequency": "It happens {v}."}
+
+
 def ref(id):
     return f"[[{id}]]"
 
@@ -26,6 +31,12 @@ def plain(text, els):
 def home(link):
     """The end a link is about: a step, for who performs it, and otherwise the end it starts from."""
     return link["to"] if link["type"] == "performs" else link["from"]
+
+
+def about_property(k, v):
+    v = re.sub(r"^(\S+)/(\w+)$", r"\1 times a \2", value(v))
+    v = re.sub(r"^(\d+)(m|h)$", lambda m: f"{m[1]} {'minute' if m[2] == 'm' else 'hour'}{'' if m[1] == '1' else 's'}", v)
+    return (SAID.get((k, v)) or SAID.get(k) or f"{k.replace('_', ' ').capitalize()}: {{v}}.").replace("{v}", v)
 
 
 def about_link(l):
@@ -127,7 +138,7 @@ def role_changes(cur, fut):
         out = [e[k] for k in ("quote", "description", "body") if e.get(k)]
         out += [about_link(l) for l in doc["links"] if home(l) == id and not (l["type"] == "performs" and l["from"] == role)]
         out += [f"Pain point: {p}" for p in e.get("pain_points", [])]
-        return out + [f"{k.replace('_', ' ').capitalize()}: {value(v)}." for k, v in (e.get("properties") or {}).items()]
+        return out + [about_property(k, v) for k, v in (e.get("properties") or {}).items()]
 
     def mine(doc, id, role):
         """What an object lets a role do, or asks of it."""

@@ -1,4 +1,4 @@
-"""Command line: ontokit validate | diff | read | context | search | view | migrate."""
+"""Command line: ontokit validate | diff | read | context | search | view | review | migrate."""
 import argparse
 import sys
 from pathlib import Path
@@ -101,6 +101,20 @@ def cmd_view(args):
     return serve(root, args.port, not args.no_browser, args.future)
 
 
+def cmd_review(args):
+    from .viewer import serve
+    try:
+        root = bundle(args.bundle)
+        if args.owner:
+            from .read import load_valid
+            roles = [i for i, e in load_valid(root)[0]["elements"].items() if e["type"] == "role"]
+            if args.owner not in roles:
+                raise ValueError(f"no role '{args.owner}'; this bundle has {', '.join(roles) or 'none'}")
+    except ValueError as e:
+        return errors_out(e)
+    return serve(root, args.port, not args.no_browser, page=f"#review{f'={args.owner}' if args.owner else ''}")
+
+
 def cmd_migrate(args):
     from .migrate import migrate
     try:
@@ -136,9 +150,11 @@ def main(argv=None):
     p = command("search", cmd_search, "find concepts and steps by name, synonym or text")
     p.add_argument("words", nargs="+")
     p.add_argument("--limit", type=int, default=20)
-    p = command("view", cmd_view, "open a local viewer and editor for a bundle")
-    p.add_argument("--port", type=int, default=8765)
-    p.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
+    for p in (command("view", cmd_view, "open a local viewer and editor for a bundle"),
+              command("review", cmd_review, "open the viewer on the facts people still have to confirm", future=False)):
+        p.add_argument("--port", type=int, default=8765)
+        p.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
+    p.add_argument("--owner", help="only what this role answers for, by its id")
     p = command("migrate", cmd_migrate, "turn OntoKit 1 maps (.onto.yaml) into a new bundle", False, False)
     p.add_argument("source", help="a .onto.yaml file, or a folder of them")
     p.add_argument("target", help="an empty or new folder for the bundle")

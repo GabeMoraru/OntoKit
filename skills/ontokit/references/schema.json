@@ -24,6 +24,33 @@
         "unknown"
       ]
     },
+    "verified": {
+      "type": "array",
+      "description": "Who confirmed this and when, newest last. Only a person's say-so belongs here.",
+      "items": {
+        "type": "object",
+        "required": [
+          "by",
+          "at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "human: and a role id or name, such as human:buyer."
+          },
+          "at": {
+            "type": "string",
+            "description": "The date, YYYY-MM-DD."
+          }
+        }
+      }
+    },
+    "stale_after": {
+      "type": "string",
+      "description": "The date this needs confirming again, YYYY-MM-DD.",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}"
+    },
     "source": {
       "type": "string",
       "description": "Where the information came from, naming the document or meeting rather than a person. Join several with '; '."
@@ -131,6 +158,12 @@
         "status": {
           "$ref": "#/definitions/status"
         },
+        "verified": {
+          "$ref": "#/definitions/verified"
+        },
+        "stale_after": {
+          "$ref": "#/definitions/stale_after"
+        },
         "source": {
           "$ref": "#/definitions/source"
         },
@@ -174,6 +207,12 @@
         "status": {
           "$ref": "#/definitions/status"
         },
+        "verified": {
+          "$ref": "#/definitions/verified"
+        },
+        "stale_after": {
+          "$ref": "#/definitions/stale_after"
+        },
         "source": {
           "$ref": "#/definitions/source"
         },
@@ -214,6 +253,8 @@
         "description": {},
         "kind": {},
         "status": {},
+        "verified": {},
+        "stale_after": {},
         "source": {},
         "tags": {},
         "properties": {},
@@ -258,6 +299,12 @@
         "status": {
           "$ref": "#/definitions/status"
         },
+        "verified": {
+          "$ref": "#/definitions/verified"
+        },
+        "stale_after": {
+          "$ref": "#/definitions/stale_after"
+        },
         "source": {
           "$ref": "#/definitions/source"
         }
@@ -301,6 +348,12 @@
         },
         "status": {
           "$ref": "#/definitions/status"
+        },
+        "verified": {
+          "$ref": "#/definitions/verified"
+        },
+        "stale_after": {
+          "$ref": "#/definitions/stale_after"
         },
         "source": {
           "$ref": "#/definitions/source"
@@ -390,6 +443,8 @@
         "description": {},
         "kind": {},
         "status": {},
+        "verified": {},
+        "stale_after": {},
         "source": {},
         "tags": {},
         "properties": {},
@@ -451,6 +506,8 @@
         "description": {},
         "kind": {},
         "status": {},
+        "verified": {},
+        "stale_after": {},
         "source": {},
         "tags": {},
         "properties": {},
@@ -487,6 +544,8 @@
         "description": {},
         "kind": {},
         "status": {},
+        "verified": {},
+        "stale_after": {},
         "source": {},
         "tags": {},
         "properties": {},
@@ -538,6 +597,8 @@
         "description": {},
         "kind": {},
         "status": {},
+        "verified": {},
+        "stale_after": {},
         "source": {},
         "tags": {},
         "properties": {},
@@ -580,6 +641,8 @@
         "description": {},
         "kind": {},
         "status": {},
+        "verified": {},
+        "stale_after": {},
         "source": {},
         "tags": {},
         "properties": {},

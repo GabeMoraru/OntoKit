@@ -242,7 +242,7 @@ def test_viewer_serves_the_bundle_and_writes_edits_back_to_each_file(tmp_path):
     _, data = call(url)
     page = data["doc"]
     assert data["errors"] == [] and data["futures"] == ["exception-agent"] and data["rules"]["uses"][0] == ["role", "step", "system"]
-    assert "three-way-match" not in page["elements"] and {"id": "otif", "name": "On time in full"}.items() <= page["goals"][0].items()
+    assert page["elements"]["otif"]["name"] == "On time in full"
     with pytest.raises(urllib.error.HTTPError) as e:  # DNS rebinding: another site's name pointing at 127.0.0.1
         urllib.request.urlopen(urllib.request.Request(url, headers={"Host": "attacker.example:8798"}))
     assert e.value.code == 403

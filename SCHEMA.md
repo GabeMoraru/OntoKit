@@ -74,6 +74,8 @@ Every concept and step can have:
 | `name`, `description` | Display name and one line of detail. Longer text goes in the body. |
 | `kind` | Free-text subtype. See the conventions below. |
 | `status` | `confirmed` (accepted as fact), `assumed` (still to be checked) or `unknown` (exists but isn't described yet). A missing status means `assumed`. |
+| `verified` | Who confirmed it and when, newest last: `[{ by: "human:buyer", at: 2026-12-27 }]`. `by` is `human:` and a role id, or a name if the person gives one. Only add it on a person's say. |
+| `stale_after` | The date it needs confirming again, such as `2027-06-30`. After it, reviews ask again. |
 | `source` | Where the information came from, naming the document or meeting rather than a person. Join several with `; `. |
 | `tags` | A list of free-text labels |
 | `properties` | A free-form map. Use the conventions below where they fit. |
@@ -87,16 +89,18 @@ Roles, systems, objects, locations and assets can have a `parent`: what they are
 |---|---|
 | `avoid` | Words not to use for it, because they mean something else here, such as "order" when that means a customer order |
 | `states` | Its lifecycle states, in order |
-| `fields` | Its fields, keyed by name: `type` (text, number, date, money...), `description`, `key: true` for what identifies it, `object` and `many` when it refers to other objects, `owner` (the role or system that sets it), `status`, `source` |
-| `actions` | The changes people or systems may make to it, keyed by id: `name`, `description`, `by` (roles or systems), `from` (states it must be in), `to` (the state it leaves), `approval` (the role that must approve), `rules`, `status`, `source` |
+| `fields` | Its fields, keyed by name: `type` (text, number, date, money...), `description`, `key: true` for what identifies it, `object` and `many` when it refers to other objects, `owner` (the role or system that sets it) |
+| `actions` | The changes people or systems may make to it, keyed by id: `name`, `description`, `by` (roles or systems), `from` (states it must be in), `to` (the state it leaves), `approval` (the role that must approve), `rules` |
+
+Fields and actions can also have `status`, `verified`, `stale_after` and `source`.
 
 Rules and metrics have `applies_to`: the ids of the concepts and steps they govern or measure.
 
 ## Links
 
-A link is written once, on one of its ends, as `{ to: other, type: ... }` when this concept or step is the `from` end, or `{ from: other, type: ... }` when it is the `to` end. Write a link where a reader of that file would look for it: who performs a step, and what it reads and writes, go on the step. A link with no `status` has the status of what it is written on.
+A link is written once, on one of its ends, as `{ to: other, type: ... }` when this concept or step is the `from` end, or `{ from: other, type: ... }` when it is the `to` end. Write a link where a reader of that file would look for it: who performs a step, and what it reads and writes, go on the step. A link, field or action with no `status` has the status of what it is written on, and whoever confirmed that confirmed it too.
 
-Links can also have `label`, `condition`, `ref`, `status`, `source`, `properties`, `pain_points` and `opportunities`. Read each link as "from *type* to".
+Links can also have `label`, `condition`, `ref`, `status`, `verified`, `stale_after`, `source`, `properties`, `pain_points` and `opportunities`. Read each link as "from *type* to".
 
 | Type | From → To | Meaning |
 |---|---|---|
@@ -184,7 +188,7 @@ A future is a folder under `futures/` with an `index.md` that holds `future:` (i
 Compare by id:
 - An id only in the current state was removed, unless something in the future lists it in `replaces`.
 - An id only in the future was added.
-- An id in both with different fields was changed. `status` doesn't count, so a future can keep the status of what it doesn't change.
+- An id in both with different fields was changed. `status`, `verified` and `stale_after` don't count, so a future can keep the status of what it doesn't change.
 - Links are compared by from, to, type and label.
 - `assumptions` and `open_questions` are each reported as changed when their lists differ.
 

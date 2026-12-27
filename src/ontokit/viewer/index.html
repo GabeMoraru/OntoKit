@@ -268,6 +268,141 @@
   @keyframes banner-in { from { opacity: 0; transform: translateY(-8px); } }
   .banner.out { animation: toast-out var(--med) ease-in forwards; }
 
+
+  /* Names inside sentences */
+  .plainlink { padding: 0; border: 0; background: none; font: inherit; font-weight: 650; color: inherit; text-align: left; cursor: pointer; text-decoration: underline 1px var(--rule); text-underline-offset: 3px; border-radius: 3px; transition: background var(--fast), text-decoration-color var(--fast); }
+  .plainlink:hover { background: #f8ca6566; text-decoration-color: var(--casing); }
+  blockquote { margin: 10px 0; font-size: 15px; line-height: 1.5; }
+  .signed { display: flex; align-items: center; gap: 6px; }
+  .views { left: 12px; top: 12px; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none; gap: 0; }
+  .views[hidden] { display: none; }
+  .views button { position: relative; height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color var(--med) var(--ease); }
+  .views button:hover { color: var(--ink); }
+  .views button[aria-pressed="true"] { color: var(--on-sheet); }
+  .views .pill { position: absolute; left: 0; top: 4px; height: 28px; border-radius: 7px; background: var(--sheet); transition: transform var(--slow) var(--ease), width var(--slow) var(--ease); }
+  .review-inner.wide { max-width: 1240px; }
+  .people { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+  .people .chip { height: 32px; border-style: solid; }
+  .people .chip[aria-pressed="false"] { color: var(--ink); background: var(--surface); }
+  .people .chip[aria-pressed="false"] svg { opacity: 1; }
+  .people .chip[aria-pressed="true"] { background: var(--sheet); border-color: var(--sheet); color: var(--on-sheet); }
+  .people .chip[aria-pressed="true"] .n { color: var(--on-sheet-2); }
+  .review h2.big { font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 4px; text-wrap: balance; }
+  .review .lead { max-width: 72ch; }
+
+  /* Review: the question on the table, and the road covered so far */
+  .trip { height: 9px; border-radius: 5px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--rule); overflow: hidden; }
+  .trip i { display: block; height: 100%; border-radius: 5px; background: var(--road); box-shadow: inset 0 0 0 1.25px var(--casing); transform-origin: left; clip-path: inset(0 calc(100% - 100% * var(--to)) 0 0 round 5px); transition: clip-path 620ms var(--ease); }
+  .askcard { position: relative; margin-top: 14px; padding: 24px 28px 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); box-shadow: 0 14px 34px -22px #12375a66; }
+  .askcard.enter { animation: ask-in var(--slow) var(--ease); }
+  .askcard.skip { animation: ask-skip 240ms ease-in forwards; }
+  .askcard.yes { animation: ask-out 260ms 600ms ease-in forwards; }
+  @keyframes ask-in { from { opacity: 0; transform: translateY(22px) scale(0.985); } }
+  @keyframes ask-skip { to { opacity: 0; transform: translateX(36px); } }
+  @keyframes ask-out { to { opacity: 0; transform: translateY(-26px); } }
+  .askmeta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
+  .askmeta .of { margin-left: auto; font-weight: 600; }
+  .askmeta .again { padding: 1px 8px; border-radius: 6px; background: #fff3d1; color: #6d4a07; font-weight: 600; }
+  .lead1 { display: flex; gap: 14px; align-items: flex-start; }
+  .lead1 p { flex: 1; margin: 12px 0 14px; font-size: 21px; line-height: 1.42; max-width: 60ch; text-wrap: pretty; }
+  .lead1 .one { margin-top: 14px; }
+  .says { list-style: none; margin: 0; padding: 0; }
+  .says li { display: flex; align-items: flex-start; gap: 8px; }
+  .says li > span:first-of-type { flex: 1; }
+  .askcard .says li { padding: 7px 0; border-top: 1px solid var(--rule-soft); font-size: 15px; align-items: center; }
+  .one { display: flex; gap: 4px; }
+  .one .btn { width: 28px; height: 28px; }
+  .askcard .actions { margin-top: 18px; gap: 8px; }
+  .btn.big { height: 40px; padding: 0 16px; font-size: 14px; }
+  .btn kbd { font: 600 11px/16px inherit; min-width: 18px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--rule); color: var(--ink-2); }
+  .askfoot { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule-soft); font-size: 12px; color: var(--ink-2); }
+  .askfoot label { display: flex; align-items: center; gap: 6px; }
+  .askfoot select { height: 28px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); font-weight: 600; transition: border-color var(--fast); }
+  .askfoot select:hover { border-color: var(--ink-3); }
+  .stamp { position: absolute; inset: auto 0 0 0; display: flex; align-items: center; gap: 12px; height: 76px; padding: 0 28px; border-radius: 0 0 13px 13px; background: #d9eedd; color: #14532d; font-size: 15px; font-weight: 650; clip-path: inset(0 100% 0 0); visibility: hidden; }
+  .stamp svg { width: 30px; height: 30px; fill: none; stroke: #137738; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .yes .stamp { visibility: visible; clip-path: inset(0); transition: clip-path 380ms var(--ease); }
+  .yes .stamp path { animation: draw 320ms 160ms var(--ease) forwards; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .fix { margin-top: 14px; animation: swap var(--med) var(--ease); }
+  .alldone { padding: 40px 0 28px; }
+  .alldone h2 { font-size: 22px; margin: 0 0 6px; animation: swap var(--slow) var(--ease); }
+  button.rrow { width: 100%; border: 0; background: none; text-align: left; }
+  .rows button.rrow + button.rrow { border-top: 1px solid var(--rule-soft); }
+  button.rrow:hover { background: #f6faf7; }
+  button.rrow > svg { color: var(--ink-3); transform: translateX(-4px); opacity: 0; transition: transform var(--med) var(--ease), opacity var(--med); }
+  button.rrow:is(:hover, :focus-visible) > svg { transform: none; opacity: 1; }
+  .rrow .txt { display: grid; min-width: 0; }
+  .signedlist { margin-top: 28px; }
+  .signedlist summary { display: flex; align-items: center; gap: 8px; list-style: none; font-size: 16px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+  .signedlist summary::-webkit-details-marker { display: none; }
+  .signedlist summary .n { font-size: 13px; font-weight: 500; color: var(--ink-3); }
+  .signedlist summary svg { transform: rotate(-90deg); }
+  .signedlist[open] summary svg { transform: none; }
+
+  /* Objects: a lifecycle is a road with a station for each state */
+  #life { overflow-x: auto; margin: 14px 0 0; padding-bottom: 6px; }
+  .life { position: relative; }
+  .life svg { position: absolute; inset: 0; overflow: visible; }
+  .life .casing { stroke: var(--casing); stroke-width: 9; fill: none; }
+  .life .road { stroke: var(--road); stroke-width: 6.4; fill: none; }
+  .life .gap { stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 0.02 0.045; fill: none; }
+  .life .lane { stroke: var(--casing); stroke-width: 1.5; fill: none; opacity: 0.55; stroke-linejoin: round; transition: opacity var(--med), stroke-width var(--med) var(--ease); }
+  .life .lane.on, .life:has([data-act]:hover) .lane.on { opacity: 1; stroke-width: 3; }
+  .life marker path { fill: var(--casing); }
+  .life .station { fill: var(--surface); stroke: var(--sheet); stroke-width: 3; }
+  .life .station.ask { stroke: var(--q); stroke-dasharray: 3.5 3; }
+  .life .runner { fill: var(--sheet); stroke: var(--surface); stroke-width: 2; opacity: 0; }
+  .statename { position: absolute; bottom: calc(100% - 58px); display: grid; justify-items: center; text-align: center; padding: 0 8px; }
+  .statename b { font-size: 14px; }
+  .statename b::first-letter { text-transform: uppercase; }
+  .statename.why { bottom: calc(100% - 32px); font-size: 12px; font-weight: 600; color: var(--q); }
+  .act { position: absolute; display: grid; justify-items: center; align-content: start; padding: 4px 6px; border: 1px solid transparent; border-radius: 8px; background: var(--paper); font-size: 12px; line-height: 1.3; text-align: center; color: var(--ink-2); cursor: pointer; transition: background var(--fast), border-color var(--fast), color var(--fast); }
+  .act b { color: var(--ink); font-weight: 650; }
+  .act:hover { background: var(--surface); border-color: var(--rule); }
+  .act[aria-pressed="true"] { background: var(--road); border-color: var(--casing); color: var(--ink); }
+  .life.enter .casing, .life.enter .road { stroke-dasharray: 1; animation: road-in 420ms calc(var(--i) * 70ms) var(--ease) backwards; }
+  @keyframes road-in { from { stroke-dashoffset: 1; } }
+  .life.enter .station { transform-box: fill-box; transform-origin: center; animation: station-in 320ms calc(var(--i) * 70ms) var(--ease) backwards; }
+  @keyframes station-in { from { transform: scale(0); } }
+  .life.enter :is(.lane, .act, .statename, .gap) { animation: fade 420ms 260ms ease-out backwards; }
+  .nolife { padding: 18px 0; color: var(--q); font-weight: 600; }
+  .acttext { display: flex; align-items: baseline; gap: 12px; padding: 12px 0; font-size: 15px; }
+  .acttext p { margin: 0; max-width: 72ch; }
+  .blocks { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 48px; }
+  .block h3 { margin: 24px 0 8px; font-size: 13px; }
+  .block .refs { align-items: center; }
+
+  /* Changes: today beside the future, one row per thing */
+  .beforeafter { margin-top: 14px; }
+  .cols, .chrow { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); }
+  .cols { font-size: 13px; font-weight: 700; color: var(--ink-2); padding: 0 16px 8px; }
+  .cols span:last-child { grid-column: 3; }
+  .chrow { padding: 14px 16px 16px; border-top: 1px solid var(--rule); animation: swap var(--slow) calc(var(--i) * 45ms) var(--ease) backwards; }
+  .chrow header { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 8px; }
+  .kind { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 6px; background: #dfeaf6; color: #1d4a73; }
+  .gone .kind { background: #fbe3df; color: #8a2016; }
+  .new .kind { background: #d9eedd; color: #14532d; }
+  .chrow .says li { padding: 3px 0; }
+  .chrow .was { color: var(--ink-2); }
+  .chrow p { margin: 3px 0; }
+  .turn { display: grid; place-items: start center; padding-top: 5px; color: var(--casing); }
+  .turn svg { animation: turn-in 420ms calc(120ms + var(--i) * 45ms) var(--ease) backwards; }
+  @keyframes turn-in { from { opacity: 0; transform: translateX(-14px); } }
+  @media (max-width: 700px) {
+    .blocks { grid-template-columns: minmax(0, 1fr); }
+    .cols { display: none; }
+    .chrow { grid-template-columns: minmax(0, 1fr); }
+    .turn { place-items: start; } .turn svg { rotate: 90deg; }
+    .askcard { padding: 18px 16px 14px; } .lead1 p { font-size: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .askcard.enter, .askcard.yes, .askcard.skip, .chrow, .turn svg, .alldone h2, .fix, .life.enter .station { animation-name: fade !important; animation-delay: 0s !important; }
+    .askcard.yes, .askcard.skip { animation-name: none !important; }
+    .life.enter .casing, .life.enter .road, .yes .stamp path { animation: none; stroke-dashoffset: 0; }
+    .trip i, .yes .stamp { transition: none; }
+  }
+
   @media (max-width: 900px) {
     body { grid-template: auto auto 1fr 42vh / minmax(0, 1fr); }
     .key { flex-wrap: nowrap; }
@@ -329,6 +464,7 @@
   <symbol id="i-verb" viewBox="0 0 16 16"><path d="M1.5 12.5h13"/><path d="M4.5 9.5 7 3l2.5 6.5M5.4 7.3h3.2"/><path d="M11.5 10.5 14.5 12.5 11.5 14.5"/></symbol>
   <symbol id="i-diff" viewBox="0 0 16 16"><path d="M5 2.5v6M2 5.5h6M8.5 12.5h5.5"/></symbol>
   <symbol id="i-area" viewBox="0 0 16 16"><path d="M8 2 14 5 8 8 2 5Z"/><path d="M2 8l6 3 6-3M2 11l6 3 6-3"/></symbol>
+  <symbol id="i-next" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></symbol>
   <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4.5 6.5 8 10l3.5-3.5"/></symbol>
   <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3V2.5h-8v8H3"/></symbol>
   <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></symbol>
@@ -339,6 +475,8 @@
   <div class="title"><button class="where" id="where" disabled aria-haspopup="true" aria-expanded="false" title="Open the current state or a future"><h1 id="name">OntoKit</h1><svg class="i chev"><use href="#i-chev"/></svg></button><button class="state" id="state" disabled></button><span class="file" id="file"></span></div>
   <nav class="tabs" role="tablist">
     <button class="tab" role="tab" data-tab="map" aria-selected="true">Map</button>
+    <button class="tab" role="tab" data-tab="changes" aria-selected="false" hidden>Changes</button>
+    <button class="tab" role="tab" data-tab="objects" aria-selected="false" title="What the work handles, and what moves each thing along">Objects</button>
     <button class="tab" role="tab" data-tab="review" aria-selected="false">Review<span class="count" id="reviewCount">0</span></button>
     <button class="tab" role="tab" data-tab="read" aria-selected="false" title="The map as plain-language text, like ontokit read">Read</button>
     <span class="tab-ink" id="tabInk"></span>
@@ -358,6 +496,7 @@
     <div id="bands" aria-hidden="true"><div class="plane" id="plane"></div></div>
     <div id="graph" aria-label="Process map"></div>
     <div class="empty-map" id="empty" hidden><div><b>This map is empty.</b><br>Switch to Edit and add the first step, or ask your AI agent to map a document.</div></div>
+    <div class="float views" id="views" role="group" aria-label="Processes" hidden></div>
     <div class="hint" id="hint"></div>
     <div class="float tools" id="tools" hidden>
       <button class="btn ghost small" id="add"><svg class="i"><use href="#i-plus"/></svg>Add</button>
@@ -374,6 +513,8 @@
       <button class="btn ghost icon small" id="fit" aria-label="Fit map to screen" title="Fit map to screen"><svg class="i"><use href="#i-fit"/></svg></button>
     </div>
   </section>
+  <section class="view review" id="changesView" hidden><div class="review-inner wide" id="changes"></div></section>
+  <section class="view review" id="objectsView" hidden><div class="review-inner wide" id="objects"></div></section>
   <section class="view review" id="reviewView" hidden><div class="review-inner" id="review"></div></section>
   <section class="view read" id="readView" hidden><div class="read-bar"><span id="readNote"></span><button class="btn small" id="copyRead"><svg class="i"><use href="#i-copy"/></svg>Copy Markdown</button><button class="btn small" id="saveRead"><svg class="i"><use href="#i-down"/></svg>Download .md</button></div><article class="read-inner" id="read"></article></section>
   <div class="toasts" id="toasts"></div>
@@ -394,6 +535,13 @@ const TYPES = {
   asset:    { label: "Assets",    color: "#475768", tint: "#dfe5ec", shape: "hexagon" },
   location: { label: "Locations", color: "#357a3a", tint: "#d8efd8", shape: "pentagon" },
 };
+// Rules and metrics are not drawn on the map: they show in the side panel, on what they apply to.
+const NOTE_TYPES = {
+  rule:   { label: "Rules",   color: "#545f6c", tint: "#fcfefc" },
+  metric: { label: "Metrics", color: "#137738", tint: "#e3f3e5" },
+};
+const typeOf = t => TYPES[t] || NOTE_TYPES[t] || TYPES.step;
+const drawn = els => Object.entries(els).filter(([, e]) => !NOTE_TYPES[e.type]);
 const STATUSES = { confirmed: "Confirmed", assumed: "Assumed", unknown: "Unknown" };
 // Which link types may join which element types: the server sends the rules it validates with.
 let LINK_RULES = {};
@@ -405,11 +553,15 @@ const MOVE = REDUCED ? 0 : 420;
 // ---------- State ----------
 const S = { doc: null, changes: null, mtime: 0, dirty: false, mode: "view", tab: "map", focus: null, orient: "LR",
   hiddenTypes: new Set(), hiddenStatus: new Set(), marks: new Set(), query: "", linkFrom: null, errors: [], spell: true, bands: [],
-  futures: [], search: location.search };
+  futures: [], search: location.search, multi: false, view: null, stage: null, pos: {}, card: null,
+  facts: [], owners: {}, owner: "", signer: "", expiry: "", skipped: [], signed: 0, note: null, busy: false,
+  object: null, action: null, roles: null, role: null };
 let cy;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const status = x => x.status || "assumed";
+const notesOf = type => Object.entries(S.doc.elements).filter(([, e]) => e.type === type).map(([id, e]) => ({ id, ...e }));
+const nameOf = id => S.doc.elements[id]?.name || S.changes?.was[id] || id;
 const linkKey = l => `${l.from}|${l.to}|${l.type}|${l.label || ""}`;
 const icon = (name, color) => `<svg class="i" ${color ? `style="color:${color}"` : ""}><use href="#${name}"/></svg>`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -419,7 +571,7 @@ const api = (route = "api") => route + S.search;
 const aType = t => ({ object: "an object", asset: "an asset" })[t] || "a " + t;
 
 function glyph(type, st = "confirmed", size = 14) {
-  const t = TYPES[type] || TYPES.step, s = size, h = s / 2, w = 1.4;
+  const t = typeOf(type), s = size, h = s / 2, w = 1.4;
   const dash = st === "assumed" ? `stroke-dasharray="2.6 1.8"` : st === "unknown" ? `stroke-dasharray="0.1 2.2" stroke-linecap="round"` : "";
   const shapes = {
     process: `<rect x="${w}" y="${w + 1}" width="${s - 2 * w}" height="${s - 2 * w - 2}" rx="3"/><path d="M${w} ${s * 0.38}H${s - w}"/>`,
@@ -428,6 +580,8 @@ function glyph(type, st = "confirmed", size = 14) {
     system: `<rect x="${w}" y="${w + 1}" width="${s - 2 * w}" height="${s - 2 * w - 2}"/>`,
     object: `<path d="M${w} ${s * 0.25}Q${h} ${w - 1} ${s - w} ${s * 0.25}V${s * 0.75}Q${h} ${s + 1 - w} ${w} ${s * 0.75}Z"/>`,
     asset: `<polygon points="${s * 0.27},${w} ${s * 0.73},${w} ${s - w},${h} ${s * 0.73},${s - w} ${s * 0.27},${s - w} ${w},${h}"/>`,
+    rule: `<rect x="${w + 1}" y="${w}" width="${s - 2 * w - 2}" height="${s - 2 * w}" rx="1"/><path d="M${s * 0.34} ${s * 0.38}H${s * 0.66}M${s * 0.34} ${s * 0.62}H${s * 0.66}"/>`,
+    metric: `<circle cx="${h}" cy="${h}" r="${h - w}"/><circle cx="${h}" cy="${h}" r="${h * 0.3}"/>`,
     location: `<polygon points="${h},${w} ${s - w},${s * 0.42} ${s * 0.8},${s - w} ${s * 0.2},${s - w} ${w},${s * 0.42}"/>`,
   };
   return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="flex:none"><g fill="${st === "unknown" ? "none" : t.tint}" stroke="${t.color}" stroke-width="${w}" ${dash}>${shapes[type] || shapes.step}</g></svg>`;
@@ -540,7 +694,7 @@ const STYLE = [
       "transition-duration": "220ms", "transition-timing-function": "ease-out-cubic" } },
   { selector: "edge[type = 'next']", style: {
       width: 5, "line-color": "#f8ca65", "line-outline-width": 1.25, "line-outline-color": "#865725",
-      "target-arrow-shape": "triangle", "target-arrow-color": "#865725", "arrow-scale": 0.9, opacity: 1, label: "data(cond)", "text-opacity": 1, "text-rotation": "none", "font-size": 12 } },
+      "target-arrow-shape": "triangle", "target-arrow-color": "#865725", "arrow-scale": 0.9, opacity: 1, "source-label": "data(cond)", "text-opacity": 1, "text-rotation": "none", "font-size": 12 } },
   // Arrowheads mean something moves: information travels the way the arrow points. Plain lines are relationships.
   { selector: "edge[type = 'writes'], edge[type = 'feeds']", style: { "target-arrow-shape": "triangle" } },
   { selector: "edge[type = 'reads']", style: { "source-arrow-shape": "triangle" } },
@@ -548,18 +702,19 @@ const STYLE = [
   { selector: "edge.moving", style: { opacity: 0, "text-opacity": 0 } },
   { selector: "edge[status = 'assumed']", style: { "line-style": "dashed", "line-dash-pattern": [7, 4] } },
   { selector: "edge[status = 'unknown']", style: { "line-style": "dotted" } },
-  { selector: "edge[type = 'next'].show-label", style: { label: "data(text)", "text-opacity": 1, opacity: 1 } },
+  { selector: "edge[type = 'next'].show-label", style: { "source-label": "data(text)", "text-opacity": 1, opacity: 1 } },
   { selector: "edge[type != 'next'].show-label", style: { "source-label": "data(text)", "text-opacity": 1 } },
   { selector: "edge.hot", style: { opacity: 1, width: 2.25, "z-index": 10 } },
   { selector: "node.hover", style: { "underlay-opacity": 0.08, "underlay-padding": 6 } },
   { selector: "node:selected", style: { "underlay-opacity": 0.16, "underlay-padding": 9, "border-width": 3 } },
   { selector: "edge:selected", style: { width: 3, opacity: 1 } },
   { selector: "edge[type = 'next']:selected", style: { width: 8, "line-outline-width": 2 } },
-  { selector: "node.mark", style: { "underlay-color": P("markColor"), "underlay-opacity": 0.22, "underlay-padding": 10 } },
+  { selector: "node.mark", style: { "underlay-color": P("markColor"), "underlay-opacity": P("markFade"), "underlay-padding": P("markPad") } },
   { selector: "node.flash", style: { "underlay-color": "#f8ca65", "underlay-opacity": 0.9, "underlay-padding": 14 } },
   { selector: "node.source", style: { "underlay-color": "#f8ca65", "underlay-opacity": 0.8, "underlay-padding": 10 } },
   { selector: ".dim", style: { opacity: 0.16, "text-opacity": 0.4 } },
   { selector: "node.off", style: { opacity: 0.06, "text-opacity": 0, events: "no" } },
+  { selector: "node.away", style: { opacity: 0 } },
   { selector: "edge.off", style: { opacity: 0, "text-opacity": 0, events: "no" } },
 ];
 
@@ -575,15 +730,15 @@ function initGraph() {
   cy.on("mouseover", "edge", e => { e.target.addClass("hot show-label"); $("graph").style.cursor = "pointer"; });
   cy.on("mouseout", "edge", e => { e.target.removeClass("hot"); refreshLabels(); $("graph").style.cursor = ""; });
   cy.on("drag", "node", e => rerouteAround(e.target));
-  cy.on("dragfree", "node", () => { markDirty(); drawBands(undefined, true); });
+  cy.on("dragfree", "node", () => { keepPos(); markDirty(); drawBands(undefined, true); });
   cy.on("viewport resize", placeBands);
 }
 
 // Bring the graph in line with S.doc, animating what was added, removed or changed.
 function sync({ flashChanged = false } = {}) {
   const els = S.doc.elements, links = S.doc.links || [];
-  const wantNodes = new Map(Object.entries(els).map(([id, e]) => [id, nodeData(id, e)]));
-  const wantEdges = new Map(links.filter(l => els[l.from] && els[l.to]).map((l, i) => [edgeData(l, links.indexOf(l)).id, edgeData(l, links.indexOf(l))]));
+  const wantNodes = new Map(drawn(els).map(([id, e]) => [id, nodeData(id, e)]));
+  const wantEdges = new Map(links.filter(l => wantNodes.has(l.from) && wantNodes.has(l.to)).map((l, i) => [edgeData(l, links.indexOf(l)).id, edgeData(l, links.indexOf(l))]));
   const removed = cy.elements().filter(x => x.isNode() ? !wantNodes.has(x.id()) : !wantEdges.has(x.id()));
   fadeOut(removed);
   const added = [], changed = [];
@@ -645,7 +800,11 @@ function flash(col) {
 // ---------- Layout: the process is a spine on top; what it relies on hangs below in bands ----------
 // Coordinates run along the flow (u) and across it (v). Left to right maps u to x; top to bottom maps u to y.
 const BANDS = ["role", "system", "object", "asset", "location"];
-const LAYOUT = "spine-bands-3";
+const LAYOUT = "spine-bands-4";
+// What the layout works on: everything, or with several processes, what the chosen view shows.
+const onStage = n => !n.hasClass("leaving") && (!S.stage || S.stage.has(n.id())) && !(S.multi && !S.view && S.hiddenTypes.has(n.data("type")));
+const stage = () => cy.nodes().filter(onStage);
+const stageEdges = () => cy.edges().filter(e => !e.hasClass("leaving") && onStage(e.source()) && onStage(e.target()));
 const LANE = 10; // space between parallel lines
 const isSpine = n => n.data("type") === "step" || n.data("type") === "process" || n.isParent();
 const bandOf = n => { const i = BANDS.indexOf(n.data("type")); return i < 0 ? BANDS.length : i; };
@@ -660,13 +819,22 @@ function extent(n) {
   return TB() ? { u: h, v: w } : { u: w, v: h };
 }
 
+// Processes in the order work passes between them: ones that write what others read come first.
+function processOrder() {
+  const els = S.doc.elements, ids = Object.keys(els).filter(i => els[i].type === "process"), net = Object.fromEntries(ids.map(i => [i, 0]));
+  const count = type => { const c = {}; (S.doc.links || []).forEach(l => { const p = els[l.from]?.parent; if (l.type === type && p in net) (c[l.to] ||= {})[p] = (c[l.to][p] || 0) + 1; }); return c; };
+  const writes = count("writes"), reads = count("reads");
+  for (const o in writes) for (const w in writes[o]) for (const r in reads[o] || {}) if (w !== r) { const n = writes[o][w] * reads[o][r]; net[w] += n; net[r] -= n; }
+  return ids.sort((a, b) => net[b] - net[a]);
+}
+
 function runLayout(animate = true) {
-  const live = cy.nodes().not(".leaving"), spine = live.filter(isSpine), at = {};
+  const live = stage(), lines = stageEdges(), spine = live.filter(isSpine), at = {};
   // dagre lays out the steps and routes the flow around them; its bend points become right-angle routes later.
   // Room between step columns grows with what has to fit there: a supporting element and its name, and the
   // lanes its lines take beside it. Sparse maps stay compact; busy ones open up.
   const support0 = live.filter(n => !isSpine(n));
-  const sides = Math.max(0, ...support0.map(n => n.connectedEdges().not(".leaving").filter(e => {
+  const sides = Math.max(0, ...support0.map(n => n.connectedEdges().intersection(lines).filter(e => {
     const o = e.source().same(n) ? e.target() : e.source();
     return !o.same(n) && !isSpine(o) && bandOf(o) >= bandOf(n);
   }).length));
@@ -675,7 +843,7 @@ function runLayout(animate = true) {
   g.setGraph({ rankdir: S.orient, nodesep: TB() ? 70 : 60, ranksep: room, edgesep: 24 });
   spine.forEach(n => g.setNode(n.id(), n.isParent() ? {} : { width: n.width(), height: n.height() }));
   spine.forEach(n => { if (n.parent().length && spine.contains(n.parent())) g.setParent(n.id(), n.parent().id()); });
-  const flowEdges = cy.edges("[type = 'next']").not(".leaving").filter(e => spine.contains(e.source()) && spine.contains(e.target()) && !e.source().isParent() && !e.target().isParent());
+  const flowEdges = lines.filter("[type = 'next']").filter(e => spine.contains(e.source()) && spine.contains(e.target()) && !e.source().isParent() && !e.target().isParent());
   flowEdges.forEach(e => g.setEdge(e.source().id(), e.target().id(), { minlen: 1, weight: 2,
     width: e.data("cond") ? Math.min(180, e.data("cond").length * 6.5) : 0, height: e.data("cond") ? 16 : 0, labelpos: "c" }, e.id()));
   if (spine.length) dagre.layout(g);
@@ -688,7 +856,18 @@ function runLayout(animate = true) {
   const frames = spine.filter(n => n.isParent() && !n.parent().length).map(p => p.descendants().filter(k => at[k.id()])).filter(k => k.length);
   const span = (kids, k) => [Math.min(...kids.map(n => at[n.id()][k] - extent(n)[k] / 2)), Math.max(...kids.map(n => at[n.id()][k] + extent(n)[k] / 2))];
   const pad = kids => 34 + 20 + Math.max(...kids.map(n => (n.data("chg") ? 64 : 18))); // the frame's padding, a name above, and each node's bounds-expansion
-  frames.sort((a, b) => span(a, "v")[0] - span(b, "v")[0]).forEach((kids, i) => frames.slice(0, i).forEach(prev => {
+  // Processes no flow joins stack in the order work passes between them, each from the same start.
+  const joined = flowEdges.some(e => !e.source().parent().same(e.target().parent()));
+  if (joined) frames.sort((a, b) => span(a, "v")[0] - span(b, "v")[0]);
+  else {
+    const rank = processOrder(), left = kids => Math.min(...kids.map(n => at[n.id()].u - Math.max(extent(n).u / 2, TB() ? 0 : 75))), u0 = Math.min(...frames.map(left)); // 75: half of a decision's name
+    frames.sort((a, b) => rank.indexOf(a[0].parent().id()) - rank.indexOf(b[0].parent().id())).forEach(kids => {
+      const du = u0 - left(kids), dv = -span(kids, "v")[0];
+      kids.forEach(n => { at[n.id()].u += du; at[n.id()].v += dv; });
+      flowEdges.filter(e => kids.contains(e.source())).forEach(e => e.data("fp", e.data("fp")?.map(([u, v]) => [u + du, v + dv]) ?? null));
+    });
+  }
+  frames.forEach((kids, i) => frames.slice(0, i).forEach(prev => {
     const [a0, a1] = span(prev, "u"), [b0, b1] = span(kids, "u"), push = span(prev, "v")[1] + pad(prev) + pad(kids) + 32 + 28 - span(kids, "v")[0]; // 32: the name on top
     if (b0 > a1 || a0 > b1 || push <= 0) return;
     kids.forEach(n => { at[n.id()].v += push; });
@@ -786,11 +965,11 @@ function lineKind(e, pos) {
 }
 // Decide each line's ports and lane from where elements sit along the flow. Returns how many lanes each corridor needs.
 function planLanes(pos) {
-  const edges = cy.edges().not(".leaving"), tb = TB();
+  const edges = stageEdges(), tb = TB();
   const box = n => { const p = pos(n), x = extent(n); return { u: p.u, v: p.v, hu: x.u / 2, hv: x.v / 2 }; };
-  const order = [...new Set(cy.nodes().not(".leaving").filter(n => !isSpine(n)).map(bandOf))].sort((a, b) => a - b);
+  const order = [...new Set(stage().filter(n => !isSpine(n)).map(bandOf))].sort((a, b) => a - b);
   const band = n => order.indexOf(bandOf(n));
-  const leaves = cy.nodes().not(".leaving").filter(n => isSpine(n) && !n.isParent());
+  const leaves = stage().filter(n => isSpine(n) && !n.isParent());
   const by = new Map(), add = (n, list, item) => { const k = n.id() + list; by.set(k, [...(by.get(k) || []), item]); };
   edges.forEach(e => {
     const kind = lineKind(e, pos);
@@ -868,11 +1047,11 @@ function planLanes(pos) {
   return count;
 }
 
-function routeEdges(edges = cy.edges(), replan = true) {
+function routeEdges(edges = stageEdges(), replan = true) {
   if (replan) planLanes(n => toUV(n.position()));
   const tb = TB(), row = ROW();
   const box = n => { const p = toUV(n.position()), e = extent(n); return { u: p.u, v: p.v, hu: e.u / 2, hv: e.v / 2 }; };
-  const spineNodes = cy.nodes().not(".leaving").filter(isSpine), support = cy.nodes().not(".leaving").filter(n => !isSpine(n));
+  const spineNodes = stage().filter(isSpine), support = stage().filter(n => !isSpine(n));
   const spineEnd = spineNodes.length ? Math.max(...spineNodes.map(n => box(n).v + box(n).hv)) : 0;
   const order = [...new Set(support.map(bandOf))].sort((a, b) => a - b), band = n => order.indexOf(bandOf(n));
   const bandV = order.map(b => Math.min(...support.filter(n => bandOf(n) === b).map(n => box(n).v)));
@@ -890,13 +1069,14 @@ function routeEdges(edges = cy.edges(), replan = true) {
       const off = (((e.data("index") || 0) % 3) - 1) * 6;
       path = [[A.u + A.hu, A.v]];
       let cur = path[0];
-      for (const q of [...(e.data("fp") || []), [B.u - B.hu, B.v]]) {
+      const straight = Math.abs(A.v - B.v) < 1 && !spineNodes.some(n => { const b = box(n); return !n.isParent() && b.u > A.u + 1 && b.u < B.u - 1 && Math.abs(b.v - A.v) < b.hv + 30; });
+      for (const q of [...((!straight && e.data("fp")) || []), [B.u - B.hu, B.v]]) {
         if (Math.abs(q[1] - cur[1]) > 1) { const m = (cur[0] + q[0]) / 2 + off; path.push([m, cur[1]], [m, q[1]]); }
         cur = q;
       }
       path.push([B.u - B.hu, B.v]);
     } else if (kind === "loop") { // loops back and other step-to-step links run under the flow
-      const a = bottom(A, e.data("so") || 0, s.data("kind") === "decision"), b = bottom(B, e.data("to") || 0, t.data("kind") === "decision"), y = chanV(-1, lane);
+      const a = bottom(A, e.data("so") || 0, s.data("kind") === "decision"), b = bottom(B, e.data("to") || 0, t.data("kind") === "decision"), own = s.parent().length && s.parent().same(t.parent()) ? Math.max(...s.parent().children().map(n => box(n).v + box(n).hv)) + 14 + LANE * lane : 0, y = own || chanV(-1, lane);
       path = [a, [a[0], y], [b[0], y], b];
     } else if (kind === "drop") {
       const P = isSpine(s) ? s : t, E = P.same(s) ? t : s, Pb = box(P), Eb = box(E);
@@ -935,11 +1115,11 @@ function routeEdges(edges = cy.edges(), replan = true) {
 }
 // Put each line's verb on its own route where it overlaps no element and no other verb.
 function placeLabels(routes) {
-  const boxes = cy.nodes().not(".leaving, :parent").map(n => { const p = n.position(), w = n.width() / 2 + 4, h = n.height() / 2 + 4;
+  const boxes = stage().not(":parent").map(n => { const p = n.position(), w = n.width() / 2 + 4, h = n.height() / 2 + 4;
     return { x1: p.x - w, x2: p.x + w, y1: p.y - h, y2: p.y + h + (isSpine(n) ? 0 : 30) }; });
   const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
   const placed = [];
-  routes.filter(([e]) => e.data("kind") !== "flow").sort((a, z) => a[0].data("text").length - z[0].data("text").length).forEach(([e, pts]) => {
+  routes.filter(([e]) => e.data("text")).sort((a, z) => a[0].data("text").length - z[0].data("text").length).forEach(([e, pts]) => {
     const w = e.data("text").length * 6.4 + 10, h = 16, segs = [];
     let run = 0;
     for (let i = 1; i < pts.length; i++) { const len = Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y); segs.push({ a: pts[i - 1], b: pts[i], at: run, len }); run += len; }
@@ -964,7 +1144,7 @@ const bandShown = type => cy.nodes(`[type = '${type}']`).not(".off").length > 0;
 // Each row of supporting elements sits on its own light ground, titled at its start like a region on a map.
 function drawBands(pos = n => toUV(n.position()), animate = false) {
   const plane = $("plane"), row = ROW(), tb = TB();
-  const live = cy.nodes().not(".leaving, :parent"), support = live.filter(n => !isSpine(n) && bandOf(n) < BANDS.length);
+  const live = stage().not(":parent"), support = live.filter(n => !isSpine(n) && bandOf(n) < BANDS.length);
   const ends = live.map(n => { const p = pos(n), x = extent(n); return [p.u - x.u / 2, p.u + x.u / 2]; });
   const u1 = Math.min(...ends.map(a => a[0])) - (tb ? 60 : 130), u2 = Math.max(...ends.map(a => a[1])) + 24;
   S.bands = [...new Set(support.map(bandOf))].sort((a, b) => a - b).map(b => {
@@ -1005,7 +1185,7 @@ function rerouteAround(n) {
   if (rerouting) return;
   rerouting = requestAnimationFrame(() => {
     rerouting = 0;
-    const edges = n.connectedEdges().union(n.descendants().connectedEdges());
+    const edges = n.connectedEdges().union(n.descendants().connectedEdges()).intersection(stageEdges());
     edges.data("fp", null); // the stored flow route no longer fits once a step moves
     routeEdges(edges, false);
   });
@@ -1018,14 +1198,20 @@ function fitReadable(animate, eles = cy.elements().not(".off, .leaving"), center
   if (!center) S.bands.filter(r => bandShown(r.type)).forEach(r => { const a = toXY(r.u1, r.v1), b = toXY(r.u2, r.v2);
     bb.x1 = Math.min(bb.x1, a.x); bb.y1 = Math.min(bb.y1, a.y); bb.x2 = Math.max(bb.x2, b.x); bb.y2 = Math.max(bb.y2, b.y); });
   bb.w = bb.x2 - bb.x1; bb.h = bb.y2 - bb.y1;
-  const fitZoom = Math.min((cy.width() - 2 * pad) / bb.w, (cy.height() - 2 * pad) / bb.h);
+  const head = S.multi ? 40 : 0, room = cy.height() - head, fitZoom = Math.min((cy.width() - 2 * pad) / bb.w, (room - 2 * pad) / bb.h);
   const zoom = Math.min(fitZoom < WHOLE ? Math.max(fitZoom, floor) : fitZoom, 1.2);
-  const tooWide = bb.w * zoom > cy.width() - 2 * pad, tooTall = bb.h * zoom > cy.height() - 2 * pad;
+  const tooWide = bb.w * zoom > cy.width() - 2 * pad, tooTall = bb.h * zoom > room - 2 * pad;
   const pan = { x: !tooWide ? (cy.width() - bb.w * zoom) / 2 - bb.x1 * zoom : center ? cy.width() / 2 - center.x * zoom : pad - bb.x1 * zoom,
-                y: !tooTall ? (cy.height() - bb.h * zoom) / 2 - bb.y1 * zoom : center ? cy.height() / 2 - center.y * zoom : pad - bb.y1 * zoom };
+                y: !tooTall ? head + (room - bb.h * zoom) / 2 - bb.y1 * zoom : center ? cy.height() / 2 - center.y * zoom : head + pad - bb.y1 * zoom };
   if (animate && MOVE) cy.animate({ zoom, pan }, { duration: MOVE, easing: "ease-out-quart" }); else cy.viewport({ zoom, pan });
 }
 
+// How much pain sits on a step: its own points count twice, then one for each on its links and on what it works with.
+function painAt(n) {
+  const own = n.data("pain");
+  if (n.data("type") !== "step") return own;
+  return 2 * own + n.connectedEdges("[type != 'next']").reduce((a, e) => a + (S.doc.links[e.data("index")]?.pain_points || []).length + (e.source().same(n) ? e.target() : e.source()).data("pain"), 0);
+}
 // Visual state from filters, search, selection focus and note marks.
 function refresh() {
   const q = S.query.trim().toLowerCase();
@@ -1035,12 +1221,13 @@ function refresh() {
     cy.nodes().forEach(n => {
       const e = S.doc.elements[n.id()];
       if (!e) return;
-      const off = S.hiddenTypes.has(e.type) || S.hiddenStatus.has(status(e)) || (S.focus && !S.focus.has(n.id()));
-      const marked = [...S.marks].find(m => (m === "pain" && n.data("pain")) || (m === "opp" && n.data("opp")) || (m === "q" && n.data("q")) || (m === "chg" && n.data("chg")));
+      const off = S.hiddenTypes.has(e.type) || S.hiddenStatus.has(status(e)) || (S.focus && !S.focus.has(n.id())) || (S.stage && !S.stage.has(n.id()));
+      const heat = S.marks.has("pain") ? painAt(n) : 0;
+      const marked = heat ? "pain" : [...S.marks].find(m => (m === "pain" && n.data("pain")) || (m === "opp" && n.data("opp")) || (m === "q" && n.data("q")) || (m === "chg" && n.data("chg")));
       const matches = !q || (e.name || "").toLowerCase().includes(q) || n.id().includes(q);
       const dim = !off && !n.isParent() && ((S.marks.size && !marked) || !matches || (focus && !focus.contains(n))); // a group's fade would cover what is inside it
-      n.toggleClass("off", off).toggleClass("dim", !!dim).toggleClass("mark", !!marked && !off);
-      if (marked) n.data("markColor", NOTES[marked][2]);
+      n.toggleClass("away", !onStage(n)).toggleClass("off", off).toggleClass("dim", !!dim).toggleClass("mark", !!marked && !off);
+      if (marked) n.data({ markColor: NOTES[marked][2], markPad: 8 + 5 * Math.min(heat, 5), markFade: 0.16 + 0.07 * Math.min(heat, 5) });
     });
     cy.edges().forEach(ed => {
       const off = ed.source().hasClass("off") || ed.target().hasClass("off") || S.hiddenStatus.has(ed.data("status"));
@@ -1059,6 +1246,7 @@ function refreshLabels() {
 // ---------- Selection and inspector ----------
 function select(target, { center = false } = {}) {
   cy.$(":selected").unselect();
+  S.card = null;
   if (target && target.length) {
     target.select();
     if (center && S.tab === "map") cy.animate({ center: { eles: target }, zoom: Math.max(cy.zoom(), 0.9) }, { duration: MOVE || 1, easing: "ease-out-cubic" });
@@ -1066,7 +1254,6 @@ function select(target, { center = false } = {}) {
   $("del").disabled = !(target && target.length);
   refresh();
   renderPane();
-  if (S.tab === "review") renderReview();
 }
 const selected = () => cy.$(":selected").first();
 
@@ -1082,7 +1269,8 @@ function bump(el) {
 
 function renderPane(editing = false) {
   const t = selected();
-  if (!t.length) return swap($("pane"), overviewHtml());
+  if (!t.length && S.doc.elements[S.card]) { swap($("pane"), nodeCard(S.card)); return bindPane(); }
+  if (!t.length) { swap($("pane"), overviewHtml()); return bindPane(); }
   if (t.isNode()) swap($("pane"), editing ? nodeForm(t.id()) : nodeCard(t.id()));
   else swap($("pane"), editing ? edgeForm(t) : edgeCard(t));
   bindPane();
@@ -1090,8 +1278,7 @@ function renderPane(editing = false) {
 
 function refChip(id) {
   const e = S.doc.elements[id];
-  const note = [...(S.doc.rules || []), ...(S.doc.goals || [])].find(n => n.id === id); // a rule or metric: named, not on the map
-  return e ? `<button class="ref" data-go="${esc(id)}">${glyph(e.type, status(e), 12)}${esc(e.name || id)}</button>` : `<span class="ref">${esc(note?.name || id)}</span>`;
+  return e ? `<button class="ref" data-go="${esc(id)}">${glyph(e.type, status(e), 12)}${esc(e.name || id)}</button>` : `<span class="ref gone">${esc(nameOf(id))}</span>`;
 }
 function statusBadge(st) {
   return `<span class="badge ${st}">${lineSample(st, st === "confirmed" ? "#14532d" : st === "unknown" ? "#8a2016" : "#1c2735")}${STATUSES[st]}</span>`;
@@ -1106,14 +1293,14 @@ function confirmActions(st, kind, ref) {
 }
 
 function overviewHtml() {
-  const d = S.doc, els = Object.values(d.elements), links = d.links || [];
+  const d = S.doc, metrics = notesOf("metric"), rules = notesOf("rule");
   const notesBlock = (key, title, ic) => (d[key] || []).length ? `<h3>${icon(ic)}${title}<span class="n">${d[key].length}</span></h3>`
     + d[key].map(n => `<div class="goal"><div>${esc(n.text)}</div>${(n.applies_to || []).length ? `<div class="refs">${n.applies_to.map(refChip).join("")}</div>` : ""}</div>`).join("") : "";
   const errors = S.errors.length ? `<div class="callout"><b>${plural(S.errors.length, "problem")} to fix before this map can be saved</b>${errList(S.errors)}</div>` : "";
   return `${errors}<h2>${esc(d.name)}</h2><div class="meta">${S.readonly ? `Future “${esc(d.state)}”, read-only: edit its files to change it` : "Current state"}</div>${d.description ? `<p class="muted">${esc(d.description)}</p>` : ""}
     ${S.changes ? changesHtml() : ""}
-    ${(d.goals || []).length ? `<h3>${icon("i-goal")}Goals<span class="n">${d.goals.length}</span></h3>` + d.goals.map(g => `<div class="goal"><div>${esc(g.text)}</div>${g.metric || g.baseline != null || g.target != null ? `<div class="nums">${g.baseline != null ? `<span><b>${esc(g.baseline)}</b> now</span>` : ""}${g.target != null ? `<span><b>${esc(g.target)}</b> target</span>` : ""}</div>${g.metric ? `<div class="source">${esc(g.metric)}</div>` : ""}` : ""}</div>`).join("") : ""}
-    ${notesBlock("open_questions", "Open questions", "i-q")}${notesBlock("assumptions", "Assumptions", "i-q")}${notesBlock("rules", "Rules", "i-rule")}
+    ${metrics.length ? `<h3>${icon("i-goal")}Goals<span class="n">${metrics.length}</span></h3>` + metrics.map(m => `<div class="goal"><button class="plainlink" data-go="${esc(m.id)}">${esc(m.name)}</button>${m.baseline != null || m.target != null ? `<div class="nums">${m.baseline != null ? `<span><b>${esc(m.baseline)}</b> now</span>` : ""}${m.target != null ? `<span><b>${esc(m.target)}</b> target</span>` : ""}</div>` : ""}${m.measure ? `<div class="source">${esc(m.measure)}</div>` : ""}</div>`).join("") : ""}
+    ${notesBlock("open_questions", "Open questions", "i-q")}${notesBlock("assumptions", "Assumptions", "i-q")}${rules.length ? `<h3>${icon("i-rule")}Rules<span class="n">${rules.length}</span></h3><div class="refs">${rules.map(x => refChip(x.id)).join("")}</div>` : ""}
     <h3>How to read the map</h3>
     <div class="legend">${Object.keys(TYPES).map(t => `<span>${glyph(t)}${TYPES[t].label}</span>`).join("")}
       <span>${lineSample("confirmed")}Confirmed</span><span>${lineSample("assumed")}Assumed</span><span>${lineSample("unknown")}Unknown, hatched</span>
@@ -1164,24 +1351,27 @@ function linksOf(id) {
   return (S.doc.links || []).map((l, i) => [l, i]).filter(([l]) => l.from === id || l.to === id);
 }
 function nodeCard(id) {
-  const e = S.doc.elements[id], st = status(e), t = TYPES[e.type] || TYPES.step;
+  const e = S.doc.elements[id], st = status(e), t = typeOf(e.type), rules = [...notesOf("rule"), ...notesOf("metric")].filter(n => (n.applies_to || []).includes(id));
   const rel = key => (S.doc[key] || []).filter(n => (n.applies_to || []).includes(id));
   const ls = linksOf(id);
   const props = Object.entries(e.properties || {});
   const children = Object.entries(S.doc.elements).filter(([, c]) => c.parent === id);
   return `<h2>${esc(e.name)}</h2>
     <div class="meta">${glyph(e.type, st, 16)}${esc(t.label.replace(/s$/, ""))}${e.kind ? ` · ${esc(e.kind)}` : ""}</div>
-    <div class="statusline">${statusBadge(st)}${e.source ? `<span class="source">from ${esc(e.source)}</span>` : ""}</div>
+    <div class="statusline">${statusBadge(st)}${e.source ? `<span class="source">from ${esc(e.source)}</span>` : ""}</div>${signedLine(e)}
     ${confirmActions(st, "el", id)}
     ${changeNote(id)}
-    ${e.description ? `<p>${esc(e.description)}</p>` : ""}
-    <div class="actions"><button class="btn small ghost" data-focus="${esc(id)}">${icon("i-fit")}Show only this and its links</button></div>
+    ${e.quote ? `<blockquote>“${esc(e.quote)}”</blockquote>` : ""}${e.description ? `<p>${esc(e.description)}</p>` : ""}${e.body ? `<p>${esc(e.body)}</p>` : ""}
+    ${e.measure ? `<p>${esc(e.measure)}</p><div class="goal"><div class="nums">${e.baseline != null ? `<span><b>${esc(e.baseline)}</b> now</span>` : ""}${e.target != null ? `<span><b>${esc(e.target)}</b> target</span>` : ""}</div></div>` : ""}
+    ${(e.synonyms || []).length ? `<p class="muted">Also called ${esc(e.synonyms.join(", "))}</p>` : ""}${(e.avoid || []).length ? `<p class="muted">Don't call it ${esc(e.avoid.join(", "))}</p>` : ""}
+    ${(e.applies_to || []).length ? `<h3>Applies to</h3><div class="refs">${e.applies_to.map(refChip).join("")}</div>` : ""}
+    ${NOTE_TYPES[e.type] ? "" : `<div class="actions">${e.type === "object" && S.tab !== "objects" ? `<button class="btn small" data-object="${esc(id)}">${icon("i-next")}See its lifecycle</button>` : ""}<button class="btn small ghost" data-focus="${esc(id)}">${icon("i-fit")}Show only this and ${e.type === "process" ? "what it relies on" : "its links"}</button></div>`}
     ${e.parent && S.doc.elements[e.parent] ? `<h3>Part of</h3><div class="refs">${refChip(e.parent)}</div>` : ""}
     ${children.length ? `<h3>Contains<span class="n">${children.length}</span></h3><div class="refs">${children.map(([c]) => refChip(c)).join("")}</div>` : ""}
     ${(e.pain_points || []).length ? `<h3>Pain points<span class="n">${e.pain_points.length}</span></h3>${noteList(e.pain_points, "pain")}` : ""}
     ${(e.opportunities || []).length ? `<h3>Opportunities<span class="n">${e.opportunities.length}</span></h3>${noteList(e.opportunities, "opp")}` : ""}
     ${rel("open_questions").length ? `<h3>Open questions</h3>${noteList(rel("open_questions").map(n => n.text), "q")}` : ""}
-    ${rel("rules").length ? `<h3>Rules</h3><ul class="notes">${rel("rules").map(n => `<li>${icon("i-rule")}<span>${esc(n.text)}</span></li>`).join("")}</ul>` : ""}
+    ${rules.length ? `<h3>Rules and goals</h3><div class="refs">${rules.map(n => refChip(n.id)).join("")}</div>` : ""}
     ${ls.length ? `<h3>Links<span class="n">${ls.length}</span></h3><div class="links">${ls.map(([l, i]) => {
       const out = l.from === id, other = out ? l.to : l.from, o = S.doc.elements[other] || {};
       return `<button class="linkrow" data-edge="${esc(linkKey(l))}"><span class="lt">${out ? "" : "← "}${esc(l.type.replace("_", " "))}</span><span class="to">${glyph(o.type, status(o), 12)}<span>${esc(o.name || other)}${l.condition ? ` <span class="muted">if ${esc(l.condition)}</span>` : ""}</span></span></button>`;
@@ -1195,7 +1385,7 @@ function edgeCard(ed) {
   const l = S.doc.links[ed.data("index")], st = status(l);
   return `<div class="meta">${lineSample(st, ed.data("color"))}Link · ${esc(l.type.replace("_", " "))}</div>
     <h2>${esc(S.doc.elements[l.from]?.name)} <span class="muted">${esc(l.type.replace("_", " "))}</span> ${esc(S.doc.elements[l.to]?.name)}</h2>
-    <div class="statusline">${statusBadge(st)}${l.source ? `<span class="source">from ${esc(l.source)}</span>` : ""}</div>
+    <div class="statusline">${statusBadge(st)}${l.source ? `<span class="source">from ${esc(l.source)}</span>` : ""}</div>${signedLine(l)}
     ${confirmActions(st, "link", linkKey(l))}
     ${l.condition ? `<h3>Condition</h3><p>${esc(l.condition)}</p>` : ""}${l.label ? `<h3>Label</h3><p>${esc(l.label)}</p>` : ""}
     <h3>From and to</h3><div class="refs">${refChip(l.from)}${refChip(l.to)}</div>
@@ -1217,7 +1407,7 @@ function nodeForm(id) {
     <label class="f">Id<input class="f-input" value="${esc(id)}" disabled></label>
     ${field("name", e.name)}${step ? "" : field("type", e.type, "select", Object.keys(TYPES).filter(t => t !== "step").map(t => [t, t]))}${field("kind", e.kind)}
     ${field("status", e.status, "select", statusOptions)}
-    ${field(step ? "process" : "parent", e.parent, "select", [...(step ? [] : [["", "None"]]), ...Object.entries(S.doc.elements).filter(([i, x]) => i !== id && (step || e.type === "process" ? x.type === "process" : x.type !== "step")).map(([i, x]) => [i, x.name || i])])}
+    ${field(step ? "process" : "parent", e.parent, "select", [...(step ? [] : [["", "None"]]), ...drawn(S.doc.elements).filter(([i, x]) => i !== id && (step || e.type === "process" ? x.type === "process" : x.type !== "step")).map(([i, x]) => [i, x.name || i])])}
     ${field("description", e.description)}${field("source", e.source)}
     ${field("pain_points", e.pain_points, "textarea")}${field("opportunities", e.opportunities, "textarea")}
     <div class="actions"><button class="btn small primary" id="doneBtn">${icon("i-check")}Done</button></div>`;
@@ -1235,7 +1425,8 @@ function bindPane() {
   const p = $("pane");
   p.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goTo(b.dataset.go));
   p.querySelectorAll("[data-edge]").forEach(b => b.onclick = () => select(cy.getElementById("e:" + b.dataset.edge), { center: true }));
-  p.querySelectorAll("[data-status]").forEach(b => b.onclick = () => setStatus(b.dataset.kind, b.dataset.ref, b.dataset.status));
+  p.querySelectorAll("[data-status]").forEach(b => b.onclick = () => b.dataset.status === "confirmed" ? withSigner(b, () => setStatus(b.dataset.kind, b.dataset.ref, "confirmed")) : setStatus(b.dataset.kind, b.dataset.ref, b.dataset.status));
+  p.querySelectorAll("[data-object]").forEach(b => b.onclick = () => { S.object = b.dataset.object; setTab("objects"); });
   p.querySelectorAll("[data-focus]").forEach(b => b.onclick = () => focusOn(b.dataset.focus));
   if ($("editBtn")) $("editBtn").onclick = () => renderPane(true);
   if ($("doneBtn")) $("doneBtn").onclick = () => renderPane(false);
@@ -1243,6 +1434,7 @@ function bindPane() {
     const t = selected(), k = input.dataset.k === "process" ? "parent" : input.dataset.k;
     const v = input.tagName === "TEXTAREA" ? input.value.split("\n").map(s => s.trim()).filter(Boolean) : input.value.trim();
     const obj = t.isNode() ? S.doc.elements[t.id()] : S.doc.links[t.data("index")];
+    if (k === "status" && v !== "confirmed") unsign(obj);
     if (v === "" || (Array.isArray(v) && !v.length)) delete obj[k]; else obj[k] = v;
     if (k === "type" && obj.type === "related" && !obj.label) obj.label = "related to";
     if (k === "name") p.querySelector("h2").textContent = v;
@@ -1253,6 +1445,15 @@ function bindPane() {
   });
 }
 function goTo(id) {
+  if (NOTE_TYPES[S.doc.elements[id]?.type]) { select(null); S.card = id; return renderPane(); }
+  if (S.multi && !onStage(cy.getElementById(id))) {
+    const e = S.doc.elements[id], near = cy.getElementById(id).neighborhood("node[type = 'step']").first();
+    const home = e.type === "process" ? null : e.type === "step" ? e.parent : near.length ? near.parent().id() : null;
+    if (S.tab !== "map") setTab("map");
+    setView(home);
+    if (!onStage(cy.getElementById(id))) { S.hiddenTypes.delete(e.type); afterKey(); runLayout(true); }
+    return select(cy.getElementById(id));
+  }
   if (S.tab !== "map") setTab("map");
   const n = cy.getElementById(id);
   if (S.focus && !S.focus.has(id)) S.focus = null;
@@ -1272,7 +1473,7 @@ function changed(undone = false) {
   if (!undone) past.push(snap);
   snap = JSON.stringify(S.doc);
   $("undo").disabled = !past.length;
-  markDirty(); const r = sync(); if (r.structure) runLayout(true); else routeEdges(); renderKey(); renderCounts(); if (S.tab === "review") renderReview(false);
+  markDirty(); const r = sync(); if (r.structure) runLayout(true); else routeEdges(); renderKey(); refreshFacts();
 }
 function undo() {
   if (!past.length) return;
@@ -1286,11 +1487,10 @@ const UNDO = [{ label: "Undo", run: undo }];
 function setStatus(kind, ref, st) {
   const obj = kind === "el" ? S.doc.elements[ref] : (S.doc.links || []).find(l => linkKey(l) === ref);
   if (!obj) return;
-  obj.status = st;
+  if (st === "confirmed") sign(obj); else { unsign(obj); obj.status = st; }
   flash(cy.getElementById(kind === "el" ? ref : "e:" + ref));
-  const row = document.querySelector(`.rwrap[data-row="${CSS.escape(kind + ":" + ref)}"]`);
-  const finish = () => { changed(); if (selected().length) renderPane(); };
-  if (row && st === "confirmed") { row.classList.add("gone"); setTimeout(finish, REDUCED ? 0 : 320); } else finish();
+  changed();
+  renderPane();
   toast(`${kind === "el" ? esc(obj.name) : "Link"} marked ${st}`, UNDO, 5000);
 }
 
@@ -1369,10 +1569,10 @@ function deleteSelected() {
     gone.forEach(i => delete S.doc.elements[i]);
     S.doc.links = (S.doc.links || []).filter(l => !gone.has(l.from) && !gone.has(l.to));
     Object.values(S.doc.elements).forEach(e => { if (e.parent === id) delete e.parent; });
-    ["rules", "assumptions", "open_questions"].forEach(k => (S.doc[k] || []).forEach(n => {
+    [...Object.values(S.doc.elements), ...(S.doc.assumptions || []), ...(S.doc.open_questions || [])].forEach(n => {
       if (n.applies_to) n.applies_to = n.applies_to.filter(x => !gone.has(x));
       if (n.applies_to && !n.applies_to.length) delete n.applies_to;
-    }));
+    });
     toast(`Deleted ${esc(name)}`, UNDO, 6000);
   } else {
     S.doc.links.splice(t.data("index"), 1);
@@ -1383,9 +1583,21 @@ function deleteSelected() {
 
 // ---------- Map key ----------
 function renderKey() {
-  const els = Object.values(S.doc.elements), links = S.doc.links || [];
+  const here = id => !S.stage || S.stage.has(id), els = drawn(S.doc.elements).filter(([id]) => here(id)).map(([, e]) => e), links = (S.doc.links || []).filter(l => here(l.from) && here(l.to));
+  $("views").hidden = !S.multi;
+  if (S.multi) {
+    const list = [["", "All processes"], ...processOrder().map(i => [i, S.doc.elements[i].name])], sig = JSON.stringify(list);
+    if ($("views").dataset.sig !== sig) {
+      $("views").dataset.sig = sig;
+      $("views").innerHTML = `<span class="pill"></span>` + list.map(([i, n]) => `<button data-view="${esc(i)}">${esc(n)}</button>`).join("");
+      $("views").querySelectorAll("button").forEach(b => b.onclick = () => setView(b.dataset.view || null));
+    }
+    $("views").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === (S.view || "")));
+    const on = $("views").querySelector('[aria-pressed="true"]');
+    Object.assign($("views").querySelector(".pill").style, { width: on.offsetWidth + "px", transform: `translateX(${on.offsetLeft}px)` });
+  }
   const count = f => els.filter(f).length;
-  const types = Object.keys(TYPES).map(t => [t, count(e => e.type === t)]).filter(([, n]) => n);
+  const types = Object.keys(TYPES).map(t => [t, count(e => e.type === t)]).filter(([t, n]) => n && !(S.multi && t === "process"));
   const html = (S.focus ? `<div class="group"><button class="chip note" style="--tone:#12375a" id="unfocus" aria-pressed="true" title="Show the whole map again (Esc)">${icon("i-fit")}Focused on ${esc(S.focusName)}${icon("i-close")}</button></div>` : "")
     + `<div class="group" role="group" aria-label="Element types">${types.map(([t, n]) => `<button class="chip" data-type="${t}" aria-pressed="${!S.hiddenTypes.has(t)}" title="Show or hide ${TYPES[t].label.toLowerCase()}. Alt-click to show only these.">${glyph(t)}${TYPES[t].label}<span class="n">${n}</span></button>`).join("")}</div>
     <div class="group" role="group" aria-label="Lines"><button class="chip" id="spell" aria-pressed="${S.spell}" title="Write what every line means on the line itself">${icon("i-verb")}Line names</button></div>
@@ -1412,15 +1624,15 @@ function renderKey() {
   key.dataset.sig = sig;
   key.innerHTML = html;
   $("key").querySelectorAll("[data-type]").forEach(b => b.onclick = e => {
-    const t = b.dataset.type;
+    const t = b.dataset.type; keepPos();
     if (e.altKey) { S.hiddenTypes = new Set(Object.keys(TYPES).filter(x => x !== t)); }
     else S.hiddenTypes.has(t) ? S.hiddenTypes.delete(t) : S.hiddenTypes.add(t);
-    afterKey();
+    afterKey(); if (S.multi && !S.view) runLayout(true);
   });
   $("key").querySelectorAll("[data-status-filter]").forEach(b => b.onclick = () => { const s = b.dataset.statusFilter; S.hiddenStatus.has(s) ? S.hiddenStatus.delete(s) : S.hiddenStatus.add(s); afterKey(); });
   $("key").querySelectorAll("[data-mark]").forEach(b => b.onclick = () => { const k = b.dataset.mark; S.marks.has(k) ? S.marks.delete(k) : S.marks.add(k); afterKey(); });
   $("spell").onclick = () => { S.spell = !S.spell; refreshLabels(); renderKey(); };
-  $("resetKey").onclick = () => { S.hiddenTypes.clear(); S.hiddenStatus.clear(); S.marks.clear(); S.focus = null; afterKey(); };
+  $("resetKey").onclick = () => { S.hiddenTypes.clear(); S.hiddenStatus.clear(); S.marks.clear(); S.focus = null; afterKey(); if (S.multi && !S.view) runLayout(true); };
   if ($("unfocus")) $("unfocus").onclick = () => unfocus();
 }
 function afterKey() {
@@ -1429,36 +1641,312 @@ function afterKey() {
   refresh(); renderKey();
 }
 
-// ---------- Review ----------
+// ---------- Facts and sign-off ----------
+// The server turns the page's graph, unsaved edits included, into sentences; statuses are read live from S.doc.
+let factsAsked = 0;
+async function refreshFacts() {
+  const n = ++factsAsked;
+  try {
+    const res = await fetch("api/facts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(S.doc) });
+    if (!res.ok || n !== factsAsked) return;
+    Object.assign(S, await res.json());
+  } catch { return; } // server stopped: keep the last sentences
+  renderCounts();
+  if (S.tab === "review") renderReview(false);
+  if (S.tab === "objects") renderObjects(false);
+}
+const today = () => new Date().toLocaleDateString("sv"); // YYYY-MM-DD, local
+const niceDate = d => new Date(d.slice(0, 10) + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const stale = x => !!x.stale_after && x.stale_after < today();
+const isDue = x => status(x) !== "confirmed" || stale(x);
+const signerName = by => { const id = by.replace(/^human:/, ""); return S.doc.elements[id]?.name || id; };
+function sign(x) {
+  x.status = "confirmed";
+  x.verified = [...(x.verified || []), { by: "human:" + S.signer, at: today() }];
+  delete x.stale_after;
+  if (S.expiry) { const d = new Date(); d.setMonth(d.getMonth() + +S.expiry); x.stale_after = d.toLocaleDateString("sv"); }
+}
+function unsign(x) { delete x.verified; delete x.stale_after; }
+function signedLine(x) {
+  const v = x.verified?.at(-1);
+  return v ? `<p class="source signed">${icon("i-check", "#137738")}Confirmed by ${esc(signerName(v.by))}, ${niceDate(v.at)}${x.stale_after ? `. ${stale(x) ? "Was due" : "Ask"} again ${niceDate(x.stale_after)}` : ""}</p>` : "";
+}
+// A sentence with each [[id]] as a name to click; a step's is in quotes, as steps are named after what is done.
+function prose(text, links = true) {
+  return esc(text).replace(/\[\[(.+?)\]\]/g, (_, id) => {
+    const e = S.doc.elements[id], q = !e || e.type === "step" ? ["“", "”"] : ["", ""];
+    return e && links ? `${q[0]}<button class="plainlink" data-go="${id}">${esc(e.name)}</button>${q[1]}` : `${q[0]}<b>${esc(nameOf(id))}</b>${q[1]}`;
+  });
+}
+// Under its own heading, a concept is "it": repeating the name in every line hides what differs.
+function within(text, on) {
+  if (S.doc.elements[on]?.type === "role") return text;
+  const me = `[[${on}]]`;
+  return text.replace(` (${me}):`, ":").replace(`Each ${me}`, "It").replace(`After ${me}`, "After it").replace(new RegExp(`^${me.replace(/[[\]]/g, "\\$&")}`), "It").replaceAll(me, "it");
+}
+// Show an element's card in the side panel, without leaving the tab.
+function showCard(id) { cy.$(":selected").unselect(); S.card = id; renderPane(); }
+const plainText = text => text.replace(/\[\[(.+?)\]\]/g, (_, id) => nameOf(id));
+const factObj = f => f.kind === "el" ? S.doc.elements[f.ref] : f.kind === "link" ? S.doc.links.find(l => linkKey(l) === f.ref) : S.doc.elements[f.on]?.[f.kind]?.[f.ref];
+const factStatus = f => factObj(f).status || status(S.doc.elements[f.on]);
+// Written on a concept with nothing of its own to say about trust: confirming the concept confirms it.
+const covered = f => { const o = factObj(f); return f.kind !== "el" && !o.verified && !o.stale_after && factStatus(f) === status(S.doc.elements[f.on]); };
+const correction = id => (S.doc.open_questions || []).find(q => q.text.startsWith("Correction from ") && q.applies_to?.[0] === id);
+// One card per concept or step: its own fact, then what is written on it. `ask` is what still needs a yes.
+function factCards() {
+  const cards = new Map();
+  for (const f of S.facts) {
+    if (!S.doc.elements[f.on] || !factObj(f)) continue; // deleted since the server last wrote the sentences
+    if (!cards.has(f.on)) cards.set(f.on, { on: f.on, facts: [] });
+    cards.get(f.on).facts.push(f);
+  }
+  for (const c of cards.values()) {
+    const all = isDue(S.doc.elements[c.on]);
+    c.ask = c.facts.filter(f => covered(f) ? all : isDue({ ...factObj(f), status: factStatus(f) }));
+    c.waiting = c.ask.length ? correction(c.on) : null;
+  }
+  return [...cards.values()];
+}
 function renderCounts() {
-  const n = Object.values(S.doc.elements).filter(e => status(e) !== "confirmed").length + (S.doc.links || []).filter(l => status(l) !== "confirmed").length;
+  const n = factCards().filter(c => c.ask.length && !c.waiting).length;
   const c = $("reviewCount");
   if (c.textContent !== String(n)) { c.textContent = n; c.animate?.([{ transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: REDUCED ? 1 : 260, easing: "cubic-bezier(0.16,1,0.3,1)" }); }
   c.classList.toggle("hot", n > 0);
 }
+// Every confirmation carries a name, so ask for it once before the first.
+function withSigner(at, run) {
+  if (S.signer) return run();
+  const r = at.getBoundingClientRect(), roles = notesOf("role");
+  openPop(r.left, r.bottom + 8, `<h3>Who is confirming?</h3><div class="linklist">${roles.map(x => `<button data-who="${esc(x.id)}"><span>${glyph("role")}${esc(x.name)}</span></button>`).join("")}</div>
+    <label class="f">Or a name<input class="f-input" id="who" autocomplete="name"></label><div class="row"><button class="btn small primary" id="whoGo" disabled>Continue</button></div>`, p => {
+    const go = who => { setSigner(who); closePop(); run(); };
+    p.querySelectorAll("[data-who]").forEach(b => b.onclick = () => go(b.dataset.who));
+    $("who").oninput = () => $("whoGo").disabled = !$("who").value.trim();
+    $("who").onkeydown = e => { if (e.key === "Enter" && $("who").value.trim()) go($("who").value.trim()); };
+    $("whoGo").onclick = () => go($("who").value.trim());
+    (p.querySelector("[data-who]") || $("who")).focus();
+  });
+}
+function setSigner(who) { S.signer = who; }
+
+// ---------- Review: one card at a time ----------
+function reviewQueue() {
+  const mine = c => !S.owner || (S.owner === "-" ? !(S.owners[c.on] || []).length : (S.owners[c.on] || []).includes(S.owner));
+  const cards = factCards(), rank = c => S.skipped.indexOf(c.on) * 10 + (status(S.doc.elements[c.on]) === "unknown" ? 1 : 0);
+  const due = cards.filter(c => c.ask.length && !c.waiting);
+  return { due, mine, queue: due.filter(mine).sort((a, b) => rank(a) - rank(b)), waiting: cards.filter(c => c.waiting && mine(c)), done: cards.filter(c => !c.ask.length && mine(c)) };
+}
 function renderReview(animate = true) {
-  const d = S.doc, sel = selected();
-  const order = { unknown: 0, assumed: 1 };
-  const els = Object.entries(d.elements).filter(([, e]) => status(e) !== "confirmed").sort((a, b) => order[status(a[1])] - order[status(b[1])]);
-  const links = (d.links || []).filter(l => status(l) !== "confirmed" && d.elements[l.from] && d.elements[l.to]);
-  const row = (key, glyphHtml, name, sub, st, kind, ref, isSel) => `<div class="rwrap" data-row="${esc(kind + ":" + ref)}"><div><div class="rrow ${isSel ? "sel" : ""}" data-pick="${esc(key)}">
-    <div class="what">${glyphHtml}<div style="min-width:0"><div class="name">${name}</div><div class="sub">${sub}</div></div></div>
-    <div class="acts">${statusBadge(st)}<button class="btn small" data-status="confirmed" data-kind="${kind}" data-ref="${esc(ref)}">${icon("i-check", "#137738")}Confirm</button>${st !== "unknown" ? `<button class="btn small" data-status="unknown" data-kind="${kind}" data-ref="${esc(ref)}">Unknown</button>` : ""}</div></div></div></div>`;
-  const elRows = els.map(([id, e]) => row(id, glyph(e.type, status(e), 18), esc(e.name), `${esc((TYPES[e.type]?.label || "").replace(/s$/, ""))}${e.kind ? " · " + esc(e.kind) : ""}${e.source ? " · from " + esc(e.source) : " · no source"}`, status(e), "el", id, sel.length && sel.id() === id));
-  const linkRows = links.map(l => row("e:" + linkKey(l), lineSample(status(l), LINK_COLOR[l.type] || "#6b7682"), `${esc(d.elements[l.from].name)} <span class="muted">${esc(l.type.replace("_", " "))}</span> ${esc(d.elements[l.to].name)}`, l.source ? "from " + esc(l.source) : "no source", status(l), "link", linkKey(l), sel.length && sel.id() === "e:" + linkKey(l)));
-  const all = [...elRows, ...linkRows];
-  const notes = (key, title, lead, ic, color) => (d[key] || []).length ? `<h2>${title}<span class="n">${d[key].length}</span></h2><p class="lead">${lead}</p><div class="rows">${d[key].map(n => `<div class="noterow"><div style="display:flex;gap:8px">${icon(ic, color)}<span>${esc(n.text)}</span></div>${(n.applies_to || []).length ? `<div class="refs" style="margin-left:24px">${n.applies_to.map(refChip).join("")}</div>` : ""}</div>`).join("")}</div>` : "";
-  const pains = Object.entries(d.elements).filter(([, e]) => (e.pain_points || []).length || (e.opportunities || []).length);
-  swap($("review"), `<h2>Unconfirmed facts<span class="n">${all.length}</span></h2>
-    <p class="lead">${S.readonly ? "Facts an AI or a document suggested. Confirm them in the future's files, or in the current state." : "Facts an AI or a document suggested. Confirm the ones the room agrees with; mark the ones nobody knows as unknown."}</p>
-    <div class="rows">${all.join("") || `<div class="done">${icon("i-check", "#137738")} Every element and link is confirmed.</div>`}</div>
-    ${notes("open_questions", "Open questions", "Questions to answer before the map is complete.", "i-q", "#2063b0")}
-    ${notes("assumptions", "Assumptions", "Things the map takes as given.", "i-q", "#545f6c")}
-    ${pains.length ? `<h2>Pain points and opportunities</h2><p class="lead">Where the process hurts, and ideas to fix it.</p><div class="rows">${pains.map(([id, e]) => `<div class="noterow"><div class="refs" style="margin:0 0 6px">${refChip(id)}</div>${(e.pain_points || []).length ? noteList(e.pain_points, "pain") : ""}${(e.opportunities || []).length ? `<div style="margin-top:6px">${noteList(e.opportunities, "opp")}</div>` : ""}</div>`).join("")}</div>` : ""}`, animate);
+  if (S.busy) return;
+  const d = S.doc, { due, mine, queue, waiting, done } = reviewQueue();
+  const roles = notesOf("role").map(r => [r.id, r.name, due.filter(c => (S.owners[c.on] || []).includes(r.id)).length]);
+  const orphan = due.filter(c => !(S.owners[c.on] || []).length).length;
+  const people = [["", "Everyone", due.length], ...roles.filter(([id, , n]) => n || id === S.owner), ...(orphan || S.owner === "-" ? [["-", "No owner yet", orphan]] : [])];
+  const who = S.owner && S.owner !== "-" ? nameOf(S.owner) : "";
+  const total = S.signed + queue.length, now = queue[0];
+  const signer = `<label>Confirming as<select id="signer"><option value="">Choose…</option>${notesOf("role").map(r => `<option value="${esc(r.id)}" ${S.signer === r.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}${S.signer && !d.elements[S.signer] ? `<option selected value="${esc(S.signer)}">${esc(S.signer)}</option>` : ""}<option value="+">Someone else…</option></select></label>
+    <label>Ask again<select id="expiry">${[["", "never"], ["3", "in 3 months"], ["6", "in 6 months"], ["12", "in a year"]].map(([v, n]) => `<option value="${v}" ${S.expiry === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
+  const row = (c, sub) => `<button class="rrow" data-card="${esc(c.on)}"><span class="what">${glyph(d.elements[c.on].type, status(d.elements[c.on]), 18)}<span class="txt"><span class="name">${esc(d.elements[c.on].name)}</span><span class="sub">${sub}</span></span></span>${icon("i-next")}</button>`;
+  const notes = (key, title, lead) => { const list = (d[key] || []).filter(n => !n.text.startsWith("Correction from ")); return !list.length ? "" : `<h2>${title}<span class="n">${list.length}</span></h2><p class="lead">${lead}</p><div class="rows">${list.map(n => `<div class="noterow">${esc(n.text)}${(n.applies_to || []).length ? `<div class="refs">${n.applies_to.map(refChip).join("")}</div>` : ""}</div>`).join("")}</div>`; };
+  const html = `<div class="people" role="group" aria-label="Whose facts">${people.map(([id, n, k]) => `<button class="chip" data-owner="${esc(id)}" aria-pressed="${S.owner === id}">${id && id !== "-" ? glyph("role") : ""}${esc(n)}<span class="n">${k}</span></button>`).join("")}</div>
+    ${S.readonly ? `<p class="lead">This future is read-only here. Confirm its facts in its files, or open the current state to confirm how things run today.</p>` : ""}
+    ${!S.readonly && total ? `<div class="trip" role="progressbar" aria-label="Confirmed in this sitting" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${S.signed}"><i style="--to:${S.signed / total}"></i></div>` : ""}
+    ${now ? askCard(now, total, signer) : `<div class="alldone"><h2>${who ? `Nothing left to ask ${esc(who)}` : waiting.length ? "Nothing left to ask" : "Every fact is confirmed"}</h2><p class="lead">${S.dirty ? "Save to write these answers to the files." : who && due.length ? "Other people still have facts to confirm." : "New facts from an AI or a document will show up here."}</p>${S.dirty ? `<button class="btn primary" id="saveHere">${icon("i-save")}Save</button>` : ""}</div>`}
+    ${queue.length > 1 ? `<h2>Up next<span class="n">${queue.length - 1}</span></h2><div class="rows">${queue.slice(1).map(c => row(c, plural(c.ask.length, "statement") + (S.skipped.includes(c.on) ? ", skipped for now" : ""))).join("")}</div>` : ""}
+    ${waiting.length ? `<h2>Waiting for a correction<span class="n">${waiting.length}</span></h2><p class="lead">Your AI agent finds these under open questions and fixes the files.</p><div class="rows">${waiting.map(c => row(c, esc(c.waiting.text))).join("")}</div>` : ""}
+    ${notes("open_questions", "Open questions", "Questions to answer before the map is complete.")}
+    ${notes("assumptions", "Assumptions", "Things the map takes as given.")}
+    ${done.length ? `<details class="signedlist" ${S.showDone ? "open" : ""}><summary>${icon("i-chev")}Confirmed<span class="n">${done.length}</span></summary><div class="rows">${done.map(c => { const v = d.elements[c.on].verified?.at(-1), u = d.elements[c.on].stale_after; return row(c, v ? `${esc(signerName(v.by))}, ${niceDate(v.at)}${u ? `. Ask again ${niceDate(u)}` : ""}` : "Taken as fact when it was written, not signed by anyone"); }).join("")}</div></details>` : ""}`;
+  const r = $("review"), was = r.querySelector(".trip i")?.style.getPropertyValue("--to");
+  swap(r, html, false);
+  const ink = r.querySelector(".trip i");
+  if (ink && was) { const to = ink.style.getPropertyValue("--to"); ink.style.setProperty("--to", was); void ink.offsetWidth; ink.style.setProperty("--to", to); }
+  if (animate) r.querySelector(".askcard")?.classList.add("enter");
+  bindReview(now);
+  if (now && S.card !== now.on && !cy.$(":selected").length) { S.card = now.on; renderPane(); }
+}
+function askCard(c, total, signer) {
+  const e = S.doc.elements[c.on], unknown = status(e) === "unknown", late = !c.ask.some(f => status({ status: factStatus(f) }) !== "confirmed");
+  const [first, ...rest] = c.ask, solo = !rest.length;
+  const from = e.source ? `Heard in: ${esc(e.source)}` : "No source recorded";
+  const small = i => S.readonly || solo ? "" : `<span class="one"><button class="btn icon small" data-ask="yes" data-i="${i}" title="Confirm only this" aria-label="Confirm only this statement">${icon("i-check", "#137738")}</button><button class="btn icon small" data-ask="wrong" data-i="${i}" title="This one isn't right" aria-label="This statement isn't right">${icon("i-close")}</button></span>`;
+  const line = (f, i) => `<li><span>${prose(within(f.text, c.on))}</span>${small(i)}</li>`;
+  return `<section class="askcard" aria-live="polite"><div class="askmeta">${glyph(e.type, status(e), 16)}<span>${esc(from)}</span>${late ? `<span class="again">Confirmed before, due again</span>` : ""}${S.readonly ? "" : `<span class="of">${S.signed + 1} of ${total}</span>`}</div>
+    <div class="lead1"><p>${prose(first.text)}</p>${small(0)}</div>
+    ${rest.length ? `<ul class="says">${rest.map((f, i) => line(f, i + 1)).join("")}</ul>` : ""}
+    <div class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path pathLength="1" d="M4 13l5.5 5.5L20 6.5"/></svg><span></span></div>
+    ${S.readonly ? "" : S.note !== null ? `<div class="fix"><label class="f" for="fix">${unknown ? "What should people know about it?" : "What is right instead?"}</label><textarea class="f-input" id="fix" placeholder="In your own words"></textarea><div class="actions"><button class="btn primary" data-ask="send" disabled>Send correction</button><button class="btn ghost" data-ask="cancel">Cancel</button></div></div>`
+      : `<div class="actions">${unknown ? `<button class="btn primary big" data-ask="wrong">${icon("i-pencil")}Describe it</button>` : `<button class="btn primary big" data-ask="yes">${icon("i-check")}${solo ? "Yes, that’s right" : "Yes, all of this is right"}</button><button class="btn big" data-ask="wrong">Not right<kbd>N</kbd></button>`}<button class="btn big ghost" data-ask="skip">Skip<kbd>→</kbd></button></div>`}
+    ${S.readonly ? "" : `<div class="askfoot">${signer}</div>`}</section>`;
+}
+function bindReview(now) {
   const r = $("review");
-  r.querySelectorAll("[data-pick]").forEach(x => x.onclick = e => { if (e.target.closest("button")) return; select(cy.getElementById(x.dataset.pick)); });
-  r.querySelectorAll("[data-status]").forEach(b => b.onclick = () => setStatus(b.dataset.kind, b.dataset.ref, b.dataset.status));
-  r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goTo(b.dataset.go));
+  r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { showCard(b.dataset.go); setPanel(true); });
+  r.querySelectorAll("[data-owner]").forEach(b => b.onclick = () => {
+    S.owner = b.dataset.owner; S.signed = 0; S.note = null; S.card = null;
+    if (S.doc.elements[S.owner]) S.signer = S.owner; // they are most likely the one answering
+    renderReview();
+  });
+  r.querySelectorAll("[data-card]").forEach(b => b.onclick = () => {
+    const id = b.dataset.card, { queue } = reviewQueue();
+    if (queue.some(c => c.on === id)) { S.skipped = [...queue.map(c => c.on).filter(i => i !== id)]; S.note = null; S.card = null; renderReview(); r.parentElement.scrollTo({ top: 0, behavior: REDUCED ? "auto" : "smooth" }); }
+    else { showCard(id); setPanel(true); }
+  });
+  const list = r.querySelector("details"); if (list) list.ontoggle = () => (S.showDone = list.open);
+  if ($("saveHere")) $("saveHere").onclick = save;
+  if (!now || S.readonly) return;
+  $("signer").onchange = e => { if (e.target.value === "+") { S.signer = ""; e.target.value = ""; withSigner(e.target, () => renderReview(false)); } else S.signer = e.target.value; };
+  $("expiry").onchange = e => (S.expiry = e.target.value);
+  r.querySelectorAll("[data-ask]").forEach(b => b.onclick = () => {
+    const i = b.dataset.i, f = i === undefined ? null : now.ask[i];
+    ({ yes: () => withSigner(b, () => confirmFacts(now, f)), skip: () => leave("skip", () => { S.skipped = [...S.skipped.filter(x => x !== now.on), now.on]; S.card = null; }),
+       wrong: () => { S.note = i === undefined ? 0 : +i; S.noting = i !== undefined; renderReview(false); $("fix").focus(); }, cancel: () => { S.note = null; renderReview(false); }, send: () => correct(now) })[b.dataset.ask]();
+  });
+  if ($("fix")) {
+    $("fix").oninput = () => r.querySelector('[data-ask="send"]').disabled = !$("fix").value.trim();
+    if (S.noting) r.querySelector('.fix label').textContent = `“${plainText(now.ask[S.note].text)}” What is right instead?`;
+  } else if (!document.activeElement || document.activeElement === document.body) r.querySelector(".actions [data-ask]")?.focus({ preventScroll: true });
+}
+// The card leaves, then the change lands and the next card comes in.
+function leave(how, then, by = "") {
+  const card = document.querySelector(".askcard");
+  S.busy = true;
+  if (by) card.querySelector(".stamp span").textContent = by;
+  card.inert = true; card.classList.add(how);
+  setTimeout(() => { S.busy = false; document.activeElement?.blur?.(); then(); renderReview(); $("reviewView").scrollTo({ top: 0, behavior: REDUCED ? "auto" : "smooth" }); }, how === "yes" ? (REDUCED ? 500 : 860) : REDUCED ? 0 : 240);
+}
+function confirmFacts(card, only) {
+  const e = S.doc.elements[card.on], was = status(e), own = card.ask.filter(f => !covered(f));
+  leave("yes", () => {
+    if (only) {
+      // Its neighbours keep the status they had, so confirming one never confirms the rest by inheritance.
+      if (only.kind === "el") for (const part of ["fields", "actions"]) Object.values(e[part] || {}).forEach(x => (x.status ||= was));
+      sign(factObj(only));
+      if (card.ask.length === 1) S.signed++;
+    } else {
+      own.forEach(f => sign(factObj(f)));
+      // What the concept covers goes with it, signed once on the concept.
+      card.ask.filter(f => !own.includes(f)).forEach(f => { if (f.kind === "link") factObj(f).status = "confirmed"; else delete factObj(f).status; });
+      S.signed++;
+    }
+    S.card = null;
+    changed();
+  }, `Confirmed by ${signerName(S.signer)}, ${niceDate(today())}`);
+}
+function correct(card) {
+  const f = card.ask[S.noting ? S.note : 0], text = $("fix").value.trim(), l = f.kind === "link" ? factObj(f) : null;
+  withSigner(document.querySelector('[data-ask="send"]'), () => leave("skip", () => {
+    const other = l && (l.from === card.on ? l.to : l.from);
+    (S.doc.open_questions ||= []).push({ text: `Correction from ${signerName(S.signer)}: ${/[.!?]$/.test(text) ? text : text + "."}${f.kind === "el" ? "" : ` The map says: ${plainText(f.text)}`}`, applies_to: [card.on, ...(other && other !== card.on ? [other] : [])] });
+    const o = factObj(f);
+    unsign(o); if (factStatus(f) === "confirmed") o.status = "assumed";
+    S.note = null; S.card = null;
+    changed();
+    toast("Correction noted as an open question", UNDO, 5000);
+  }));
+}
+
+// ---------- Objects: the states each one goes through, and who moves it ----------
+function renderObjects(animate = true) {
+  const objects = notesOf("object");
+  if (!objects.length) return swap($("objects"), `<div class="alldone"><h2>No objects yet</h2><p class="lead">Objects are what the work creates or changes, such as an order or an invoice. Ask your AI agent to add the ones this process handles.</p></div>`);
+  if (!objects.some(o => o.id === S.object)) S.object = objects.slice().sort((a, b) => (b.states || []).length - (a.states || []).length)[0].id;
+  const id = S.object, o = S.doc.elements[id], by = type => (S.doc.links || []).filter(l => l.type === type && l.to === id && S.doc.elements[l.from]?.type === "step").map(l => l.from);
+  const lives = (S.doc.links || []).filter(l => l.type === "stored_in" && l.from === id), rules = notesOf("rule").filter(r => (r.applies_to || []).includes(id));
+  const chips = objects.map(x => `<button class="chip" data-obj="${esc(x.id)}" aria-pressed="${x.id === id}">${glyph("object", status(x))}${esc(x.name)}${changeOf(x.id) ? `<span class="n">${changeOf(x.id)}</span>` : ""}</button>`).join("");
+  const block = (title, html) => html ? `<div class="block"><h3>${title}</h3>${html}</div>` : "";
+  const refs = ids => ids.length ? `<div class="refs">${[...new Set(ids)].map(refChip).join("")}</div>` : "";
+  const fields = Object.entries(o.fields || {});
+  swap($("objects"), `<div class="people" role="group" aria-label="Objects">${chips}</div>
+    <h2 class="big">${esc(o.name)}</h2>
+    <p class="lead">${[(o.synonyms || []).length && `Also called ${esc(o.synonyms.join(", "))}.`, (o.avoid || []).length && `Don’t call it ${esc(o.avoid.join(", "))}.`, esc(o.description || "")].filter(Boolean).join(" ")}</p>
+    ${o.body ? `<p class="lead">${esc(o.body)}</p>` : ""}
+    <div id="life"></div><div id="act"></div>
+    <div class="blocks">
+      ${block("What it holds", fields.length ? `<table class="props">${fields.map(([k, f]) => `<tr><td>${esc(k.replace(/_/g, " "))}${f.key ? ` <span class="muted">(identifies it)</span>` : ""}</td><td>${f.object ? refChip(f.object) : esc(f.type || "")}${f.owner ? ` <span class="muted">set by</span> ${refChip(f.owner)}` : ""}${f.description ? `<div class="muted">${esc(f.description)}</div>` : ""}</td></tr>`).join("")}</table>` : "")}
+      <div>${block("Where it lives", lives.map(l => `<div class="refs">${refChip(l.to)}${l.ref ? `<span class="muted">${esc(l.ref)}</span>` : ""}</div>`).join(""))}
+      ${block("Steps that create or change it", refs(by("writes")))}${block("Steps that look at it", refs(by("reads")))}${block("Rules", refs(rules.map(r => r.id)))}
+      ${block("Pain points", (o.pain_points || []).length ? noteList(o.pain_points, "pain") : "")}</div>
+    </div>`, animate);
+  drawLife(id, o, animate);
+  const box = $("objects");
+  box.querySelectorAll("[data-obj]").forEach(b => b.onclick = () => { S.object = b.dataset.obj; S.action = null; renderObjects(); });
+  box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { showCard(b.dataset.go); setPanel(true); });
+  if (S.action && o.actions?.[S.action]) showAction(S.action, false);
+  if (animate) showCard(id);
+}
+// States are stations on a road, in order. An action to the next state is the road between them; any other action runs in
+// its own lane below. A station no action leads to says so: that is a question to ask.
+function drawLife(id, o, animate, rowH = 60) {
+  const box = $("life"), states = o.states || [], actions = Object.entries(o.actions || {});
+  if (!states.length) { box.innerHTML = `<div class="nolife">Nobody has said which states ${esc(o.name)} goes through.</div>`; return; }
+  const at = s => states.indexOf(s), W = Math.max(124, Math.min(230, box.clientWidth / states.length)), x = i => W * (i + 0.5), Y = 74;
+  const near = actions.filter(([, a]) => a.from?.length === 1 && at(a.to) === at(a.from[0]) + 1), far = actions.filter(a => !near.includes(a) && a[1].to);
+  const loose = actions.filter(([, a]) => !a.to || !a.from?.length);
+  const into = i => actions.some(([, a]) => at(a.to) === i);
+  const by = a => (a.by || []).map(nameOf).join(" or ") || "nobody named";
+  const label = (k, a, style) => `<button class="act" data-act="${esc(k)}" style="${style}"><b>${esc(a.name)}</b><span>${esc(by(a))}</span>${a.approval ? `<span>${esc(nameOf(a.approval))} approves</span>` : ""}</button>`;
+  const perGap = {}, labels = [], roads = [], paths = [];
+  near.forEach(([k, a]) => { const i = at(a.from[0]), n = perGap[i] = (perGap[i] || 0) + 1; labels.push(label(k, a, `left:${x(i) + 14}px;top:${Y + 14 + (n - 1) * rowH}px;width:${W - 22}px`)); if (n === 1) roads.push(i); paths.push([k, `M${x(i)} ${Y}H${x(i + 1)}`]); });
+  const rows = Math.max(0, ...Object.values(perGap)), top = Y + 18 + rows * rowH;
+  const lanes = far.map(([k, a], n) => {
+    const y = top + 30 + n * Math.max(62, rowH), from = (a.from || []).map(at).filter(i => i >= 0), t = at(a.to), dx = (n % 4) * 5 - 5;
+    if (!from.length) from.push(t ? t - 1 : t);
+    const xs = [...from, t].map(x), mid = W * Math.round((Math.min(...xs) + Math.max(...xs)) / 2 / W); // between two stations, clear of the lines that drop from them
+    labels.push(label(k, a, `left:${mid - W / 2 + 14}px;top:${y - 19}px;width:${W - 22}px`));
+    from.forEach(i => paths.push([k, `M${x(i) + dx} ${Y}V${y}H${x(t) + dx}V${Y + 13}`]));
+    return y;
+  });
+  const H = (lanes.at(-1) ?? top - 20) + 40;
+  const asks = []; // runs of stations nobody explained
+  states.forEach((_, i) => { if (!i || into(i)) return; asks.at(-1)?.[1] === i - 1 ? (asks.at(-1)[1] = i) : asks.push([i, i]); });
+  const road = (i, cls) => `<path class="${cls}" pathLength="1" style="--i:${i}" d="M${x(i)} ${Y}H${x(i + 1)}"/>`;
+  const gaps = states.slice(1).map((_, i) => i).filter(i => !roads.includes(i) && !into(i + 1));
+  box.innerHTML = `<div class="life ${animate ? "enter" : ""}" style="width:${W * states.length}px;height:${H}px">
+    <svg width="${W * states.length}" height="${H}" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 8 4 0 8Z"/></marker></defs>
+      ${gaps.map(i => road(i, "gap")).join("")}${roads.map(i => road(i, "casing") + road(i, "road")).join("")}
+      ${paths.filter(([k]) => far.some(([f]) => f === k)).map(([k, p]) => `<path class="lane" data-lane="${esc(k)}" d="${p}" marker-end="url(#tip)"/>`).join("")}
+      ${states.map((_, i) => `<circle class="station ${i && !into(i) ? "ask" : ""}" style="--i:${i}" cx="${x(i)}" cy="${Y}" r="9"/>`).join("")}
+      ${paths.map(([k, p]) => `<circle class="runner" data-run="${esc(k)}" r="6" style="offset-path:path('${p}')"/>`).join("")}</svg>
+    ${states.map((s, i) => `<div class="statename" style="left:${W * i}px;width:${W}px;--i:${i}"><b>${esc(s.replace(/-/g, " "))}</b></div>`).join("")}${asks.map(([a, b]) => `<div class="statename why" style="left:${W * a}px;width:${W * (b - a + 1)}px;--i:${b}"><span>Nobody said how it gets ${b > a ? "to these" : "here"}</span></div>`).join("")}${labels.join("")}</div>
+    ${loose.length ? `<p class="lead">Also: ${loose.map(([k, a]) => `<button class="plainlink" data-act="${esc(k)}">${esc(a.name)}</button>`).join(", ")}</p>` : ""}`;
+  const tallest = Math.max(0, ...[...box.querySelectorAll(".act")].map(b => b.offsetHeight + 6));
+  if (tallest > rowH) return drawLife(id, o, animate, tallest);
+  box.querySelectorAll("[data-act]").forEach(b => b.onclick = () => showAction(b.dataset.act));
+}
+// Send a marker along the way an action moves the object, and say the action in a sentence.
+function showAction(k, run = true) {
+  S.action = k;
+  const life = $("life");
+  life.querySelectorAll("[data-act]").forEach(b => b.setAttribute("aria-pressed", b.dataset.act === k));
+  life.querySelectorAll("[data-lane]").forEach(p => p.classList.toggle("on", p.dataset.lane === k));
+  if (run) life.querySelectorAll(`[data-run="${CSS.escape(k)}"]`).forEach(c => c.animate(REDUCED ? [{ opacity: 0 }, { opacity: 1, offsetDistance: "100%" }, { opacity: 0, offsetDistance: "100%" }]
+    : [{ offsetDistance: "0%", opacity: 1 }, { offsetDistance: "100%", opacity: 1, offset: 0.85 }, { offsetDistance: "100%", opacity: 0 }], { duration: 1000, easing: "cubic-bezier(0.65,0,0.35,1)" }));
+  const f = S.facts.find(f => f.on === S.object && f.kind === "actions" && f.ref === k);
+  if (!f) return;
+  swap($("act"), `<div class="acttext">${statusBadge(factStatus(f))}<p>${prose(within(f.text, S.object))}</p></div>`, run);
+  $("act").querySelectorAll("[data-go]").forEach(b => b.onclick = () => { showCard(b.dataset.go); setPanel(true); });
+}
+
+// ---------- Changes: what a future changes for each role ----------
+function renderChanges(animate = true) {
+  if (!S.roles) return;
+  if (!S.roles.some(r => r.role === S.role)) S.role = [...S.roles].sort((a, b) => b.rows.length - a.rows.length)[0]?.role;
+  const r = S.roles.find(x => x.role === S.role);
+  if (!r) return swap($("changes"), `<div class="alldone"><h2>No roles on this map</h2><p class="lead">Once the map says who does each step, this page shows what changes for each of them.</p></div>`);
+  const name = nameOf(r.role), of = k => r.rows.filter(x => x.kind === k).length;
+  const kinds = { gone: "Goes away", new: "New", changed: "Changes" };
+  const sum = [of("gone") && `${of("gone")} ${of("gone") === 1 ? "thing goes" : "things go"} away`, of("new") && `${of("new")} ${of("new") === 1 ? "is" : "are"} new`, of("changed") && `${of("changed")} ${of("changed") === 1 ? "changes" : "change"}`].filter(Boolean);
+  const list = (xs, none, on) => xs.length ? `<ul class="says">${xs.map(x => `<li>${x.startsWith("Pain point: ") ? `${icon("i-pain", "#c83122")}<span>${prose(x.slice(12))}</span>` : `<span>${prose(within(x, on))}</span>`}</li>`).join("")}</ul>` : `<p class="muted">${none}</p>`;
+  swap($("changes"), `<div class="people" role="group" aria-label="Roles">${S.roles.map(x => `<button class="chip" data-role="${esc(x.role)}" aria-pressed="${x.role === r.role}">${glyph("role")}${esc(nameOf(x.role))}<span class="n">${x.rows.length}</span></button>`).join("")}</div>
+    <h2 class="big">${r.rows.length ? `What changes for the ${esc(name.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()))}` : `Nothing changes for the ${esc(name.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()))}`}</h2>
+    <p class="lead">${sum.length ? `${sum.join(", ")}. ` : ""}${r.same.length ? `${plural(r.same.length, "step")} ${r.same.length === 1 ? "stays" : "stay"} the same.` : ""}</p>
+    ${r.rows.length ? `<div class="beforeafter"><div class="cols" aria-hidden="true"><span>Today</span><span>With ${esc(S.doc.state.replace(/-/g, " "))}</span></div>${r.rows.map((x, i) => `<article class="chrow ${x.kind}" style="--i:${Math.min(i, 8)}"><header>${glyph(S.doc.elements[x.on]?.type || "step")}${S.doc.elements[x.on] ? `<button class="plainlink" data-go="${esc(x.on)}">${esc(nameOf(x.on))}</button>` : `<b>${esc(nameOf(x.on))}</b>`}<span class="kind">${kinds[x.kind]}</span></header>
+      <div class="was">${list(x.before, "Not done today.", x.on)}</div><div class="turn">${icon("i-next")}</div><div class="will">${list(x.after, "Nothing takes its place.", x.on)}</div></article>`).join("")}</div>` : ""}
+    ${r.same.length ? `<h2>Stays the same</h2><div class="refs">${r.same.map(refChip).join("")}</div>` : ""}`, animate);
+  const box = $("changes");
+  box.querySelectorAll("[data-role]").forEach(b => b.onclick = () => { S.role = b.dataset.role; renderChanges(); });
+  box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { showCard(b.dataset.go); setPanel(true); });
 }
 
 // ---------- Read-out ----------
@@ -1520,14 +2008,11 @@ function setTab(tab) {
   S.tab = tab;
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === tab));
   moveInk(document.querySelector(".tabs"), document.querySelector(`.tab[data-tab="${tab}"]`), $("tabInk"));
-  $("mapView").hidden = $("mapView").inert = tab !== "map";
-  $("reviewView").hidden = $("reviewView").inert = tab !== "review";
-  $("readView").hidden = $("readView").inert = tab !== "read";
+  document.querySelectorAll(".view").forEach(v => (v.hidden = v.inert = v.id !== tab + "View"));
   $("key").style.setProperty("--key-h", $("key").offsetHeight + "px");
   $("key").classList.toggle("away", tab !== "map");
-  if (tab === "review") renderReview();
-  else if (tab === "read") renderRead();
-  else requestAnimationFrame(() => cy.resize());
+  if (tab === "map") requestAnimationFrame(() => cy.resize());
+  else if (S.doc) ({ review: renderReview, read: renderRead, objects: renderObjects, changes: renderChanges })[tab]();
 }
 function setMode(mode) {
   S.mode = mode;
@@ -1571,7 +2056,8 @@ async function save() {
   if (!S.dirty || $("unreadable")) return;
   const btn = $("save");
   btn.classList.add("busy"); btn.innerHTML = `${icon("i-reload")}Saving`; bump(btn);
-  const layout = { _layout: LAYOUT, _orient: S.orient, ...Object.fromEntries(cy.nodes().filter(n => !n.isParent() && !n.hasClass("leaving")).map(n => [n.id(), { x: Math.round(n.position().x), y: Math.round(n.position().y) }])) };
+  keepPos();
+  const layout = { _layout: LAYOUT, _orient: S.orient, ...Object.fromEntries(Object.entries(S.pos).filter(([k]) => S.doc.elements[k.split("/").pop()])) };
   try {
     const res = await fetch(api(), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ doc: S.doc, layout, mtime: S.mtime }) });
     const body = await res.json();
@@ -1642,6 +2128,7 @@ async function reopen(id) {
   await new Promise(r => setTimeout(r, MOVE ? 260 : 0));
   cy.elements().remove();
   S.doc = null; S.focus = null; S.query = ""; $("search").value = "";
+  S.facts = []; S.owner = ""; S.object = S.role = null;
   [S.marks, S.hiddenTypes, S.hiddenStatus].forEach(s => s.clear());
   setMode("view");
   try { await load(); } finally { S.moving = false; }
@@ -1682,24 +2169,26 @@ async function load(live = false) {
   hideUnreadable();
   live = live && !!S.doc; // the first good read after an unreadable start sets the map up from scratch
   S.doc = data.doc; S.doc.elements ||= {}; S.mtime = data.mtime; S.errors = data.errors; S.file = data.file;
-  S.changes = data.changes; LINK_RULES = data.rules;
+  S.changes = data.changes; S.roles = data.roles; document.querySelector('[data-tab="changes"]').hidden = !S.roles;
+  if (S.roles) document.querySelector('[data-tab="changes"]').title = `What ${S.doc.state} changes for each role`;
+  LINK_RULES = data.rules;
   past = []; snap = JSON.stringify(S.doc); $("undo").disabled = true;
   header(S.doc.name, S.doc.state);
   if (!live) {
     const els = S.doc.elements;
-    const leaves = Object.keys(els).filter(id => !Object.values(els).some(e => e.parent === id));
+    const processes = notesOf("process");
+    S.multi = processes.length > 1; S.view = S.stage = null; S.skipped = []; S.signed = 0;
     // Positions saved by an older layout are ignored, so old maps get the new arrangement.
-    const known = data.layout._layout === LAYOUT && leaves.length && leaves.every(id => data.layout[id]);
-    if (known) S.orient = data.layout._orient === "TB" ? "TB" : "LR";
+    S.pos = data.layout._layout === LAYOUT ? Object.fromEntries(Object.entries(data.layout).filter(([k]) => k[0] !== "_")) : {};
+    S.orient = data.layout._layout === LAYOUT && data.layout._orient === "TB" ? "TB" : "LR";
     setOrientButton();
-    const large = Object.keys(els).length > 40;
-    // A big map opens on its main flow: the key turns the other types back on.
-    if (large && !known) Object.keys(TYPES).forEach(t => t !== "step" && S.hiddenTypes.add(t));
+    // Several processes, or a big one, open on the main flow: the process names and the key bring in the rest.
+    const steps = S.multi || drawn(els).length > 40;
+    if (steps) hideSupport();
     renderKey(); cy.resize();
     sync();
-    if (known) { cy.nodes().forEach(n => { const p = data.layout[n.id()]; if (p) n.position(p); }); cy.nodes().toggleClass("tb", TB()); drawBands(); routeEdges(); fitReadable(false); }
-    else runLayout(false);
-    if (large && !known) toast(`Large map: showing the steps only. Turn on other types in the key.`, [], 5000);
+    if (!placeSaved()) runLayout(false);
+    if (steps && !S.multi) toast(`Large map: showing the steps only. Turn on other types in the key.`, [], 5000);
     if (!MOVE) $("graph").classList.add("ready");
     else { const z = cy.zoom(); cy.zoom({ level: z * 0.94, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }); $("graph").classList.add("ready");
       cy.animate({ zoom: { level: z, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } }, { duration: 520, easing: "ease-out-quart" }); }
@@ -1711,8 +2200,9 @@ async function load(live = false) {
     toast(`Reloaded ${esc(data.file)}${parts.length ? ": " + parts.join(", ") : ""}`);
   }
   renderKey(); renderCounts(); renderPane();
-  if (S.tab === "review") renderReview();
+  await refreshFacts();
   if (S.tab === "read") renderRead();
+  if (S.tab === "changes" && !S.roles) setTab("map"); else if (S.tab === "changes") renderChanges();
   if (S.errors.length && !live) {
     const closed = document.body.classList.contains("panel-off");
     toast(`${plural(S.errors.length, "problem")} in this file. ${closed ? "The side panel lists them." : "See the panel on the right."}`, closed ? [{ label: "Show panel", run: () => setPanel(true) }] : [], closed ? 6000 : 4000);
@@ -1754,11 +2244,43 @@ function setPanel(open) {
   const tick = setInterval(() => { cy.resize(); if (performance.now() > end) clearInterval(tick); }, 16);
 }
 $("panel").onclick = () => setPanel(document.body.classList.contains("panel-off"));
-$("orient").onclick = () => { S.orient = TB() ? "LR" : "TB"; setOrientButton(); runLayout(true); };
+$("orient").onclick = () => { S.pos = {}; S.orient = TB() ? "LR" : "TB"; setOrientButton(); runLayout(true); };
 $("zoomIn").onclick = () => cy.animate({ zoom: { level: cy.zoom() * 1.25, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } }, { duration: REDUCED ? 1 : 200, easing: "ease-out-cubic" });
 $("zoomOut").onclick = () => cy.animate({ zoom: { level: cy.zoom() / 1.25, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } }, { duration: REDUCED ? 1 : 200, easing: "ease-out-cubic" });
 $("fit").onclick = () => fitReadable(true, undefined, null, cy.minZoom()); // the whole map, band titles included
+const hideSupport = () => Object.keys(TYPES).forEach(t => t !== "step" && t !== "process" && S.hiddenTypes.add(t));
+// ---------- Views: every process as its steps, or one process with all it relies on ----------
+// Positions are kept per view: `id` for all processes, `process/id` for one.
+const posKey = id => (S.view ? `${S.view}/` : "") + id;
+function keepPos() {
+  stage().not(":parent").forEach(n => { S.pos[posKey(n.id())] = { x: Math.round(n.position().x), y: Math.round(n.position().y) }; });
+}
+function placeSaved(animate = false) {
+  const nodes = stage().not(":parent");
+  if (!nodes.length || !nodes.every(n => S.pos[posKey(n.id())])) return false;
+  cy.nodes().toggleClass("tb", TB()); cy.edges().data("fp", null);
+  if (animate && MOVE) cy.edges().addClass("moving");
+  const lay = nodes.layout({ name: "preset", positions: n => ({ ...S.pos[posKey(n.id())] }), animate: animate && MOVE > 0, animationDuration: MOVE, animationEasing: "ease-out-quart", fit: false });
+  lay.one("layoutstop", () => { drawBands(); routeEdges(); cy.edges().removeClass("moving"); fitReadable(animate); });
+  lay.run();
+  return true;
+}
+function setView(id) {
+  if ((id || null) === S.view) return;
+  keepPos(); select(null);
+  S.view = id || null; S.focus = null; S.hiddenTypes.clear();
+  if (!id) { S.stage = null; hideSupport(); }
+  else {
+    const steps = cy.getElementById(id).descendants();
+    S.stage = new Set(cy.getElementById(id).union(steps).union(steps.neighborhood("node").filter(n => !isSpine(n))).map(n => n.id()));
+  }
+  afterKey();
+  if (!placeSaved(true)) runLayout(true);
+}
 function focusOn(id) {
+  if (S.multi && S.doc.elements[id].type === "process") { if (S.tab !== "map") setTab("map"); return setView(id); }
+  if (S.tab !== "map") setTab("map");
+  if (S.view || S.multi) { S.view = null; S.stage = null; S.hiddenTypes.clear(); afterKey(); runLayout(false); }
   const n = cy.getElementById(id);
   S.focus = new Set(n.closedNeighborhood("node").union(n.descendants()).union(n.descendants().neighborhood("node")).union(n.ancestors()).map(x => x.id()));
   S.focusName = S.doc.elements[id].name;
@@ -1767,14 +2289,16 @@ function focusOn(id) {
   fitReadable(true, cy.nodes().filter(m => S.focus.has(m.id()) && !m.isParent()), n.position());
 }
 function unfocus() {
-  S.focus = null; afterKey(); fitReadable(true);
+  S.focus = null;
+  if (S.multi) { hideSupport(); afterKey(); runLayout(true); } else { afterKey(); fitReadable(true); }
 }
 $("search").oninput = e => { S.query = e.target.value; refresh(); };
 $("search").onkeydown = e => {
   if (e.key === "Enter") {
     const q = S.query.trim().toLowerCase();
     const hit = cy.nodes().filter(n => !n.hasClass("off") && ((S.doc.elements[n.id()]?.name || "").toLowerCase().includes(q) || n.id().includes(q))).first();
-    if (hit.length) goTo(hit.id()); else toast(`Nothing called “${esc(S.query)}”`);
+    const id = hit.length ? hit.id() : Object.keys(S.doc.elements).find(i => S.doc.elements[i].name.toLowerCase().includes(q) || i.includes(q));
+    if (id) goTo(id); else toast(`Nothing called “${esc(S.query)}”`);
   }
   if (e.key === "Escape") { e.target.value = ""; S.query = ""; refresh(); e.target.blur(); }
 };
@@ -1784,19 +2308,28 @@ document.addEventListener("keydown", e => {
   if ((e.metaKey || e.ctrlKey) && e.key === "z" && !typing) { e.preventDefault(); undo(); return; }
   if (e.key === "Escape" && popClose) { closePop(); return; }
   if (typing) return;
+  if (S.tab === "review" && !S.busy && !e.metaKey && !e.ctrlKey) {
+    const b = { n: "wrong", ArrowRight: "skip" }[e.key];
+    if (b && document.querySelector(`#review [data-ask="${b}"]`)) { e.preventDefault(); return document.querySelector(`#review [data-ask="${b}"]`).click(); }
+  }
   if (e.key === "/") { e.preventDefault(); $("search").focus(); }
   else if (e.key === "]") setPanel(document.body.classList.contains("panel-off"));
   else if (e.key === "Escape") { if (popClose) closePop(); else if (S.linkFrom !== null) cancelLink(); else if (selected().length) select(null); else if (S.focus) unfocus(); }
   else if ((e.key === "Delete" || e.key === "Backspace") && S.mode === "edit") deleteSelected();
 });
-document.addEventListener("pointerdown", e => { if (popClose && !e.target.closest(".pop, #add, #where, #state")) closePop(); });
+document.addEventListener("pointerdown", e => { if (popClose && !e.target.closest(".pop, #add, #where, #state, [data-ask], [data-status]")) closePop(); });
 window.onbeforeunload = () => S.dirty || undefined;
-window.onresize = () => { cy.resize(); moveInk(document.querySelector(".tabs"), document.querySelector(".tab[aria-selected=true]"), $("tabInk")); };
+window.onresize = () => { cy.resize(); if (S.tab === "objects") renderObjects(false); moveInk(document.querySelector(".tabs"), document.querySelector(".tab[aria-selected=true]"), $("tabInk")); };
 
 initGraph();
 try { if (localStorage.getItem("ontokit.panel") === "closed") { document.body.style.transition = "none"; setPanel(false); requestAnimationFrame(() => (document.body.style.transition = "")); } } catch {}
 setTab("map"); setMode("view");
-load().then(() => setTimeout(poll, 1500));
+load().then(() => { // ontokit review opens #review, or #review=role
+  const [tab, id] = decodeURIComponent(location.hash.slice(1)).split("=");
+  const b = document.querySelector(`.tab[data-tab="${CSS.escape(tab)}"]:not([hidden])`);
+  if (b && S.doc) { if (tab === "review" && id) S.owner = id; if (tab === "objects") S.object = id; if (tab === "changes") S.role = id; setTab(tab); }
+  setTimeout(poll, 1500);
+});
 </script>
 </body>
 </html>

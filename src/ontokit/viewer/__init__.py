@@ -1,6 +1,6 @@
 """Local viewer and editor: `ontokit view bundle`, or `--future name` for one of its futures, read-only.
 
-Serves one page on 127.0.0.1. The page edits the bundle as one graph; saving writes each change back to the
+Serves one page on 127.0.0.1. The page edits the bundle as one graph and signs its facts; saving writes each change back to the
 concept file it belongs in, keeping the rest of that file's text, and keeps node positions in .layout.yaml.
 """
 import difflib
@@ -17,6 +17,7 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from ..core import ENDPOINTS, FOLDERS, _plain as plain, _schema_errors, changes, check, compile, futures, link_key, load, read_md, split
 from ..migrate import dump
+from ..facts import facts, role_changes
 from ..read import read
 
 HERE = Path(__file__).parent
@@ -24,7 +25,6 @@ RULES = {t: [sorted(a) if a else None, sorted(b) if b else None] for t, (a, b) i
 STATIC = {"/": ("index.html", "text/html")} | {
     f"/{name}": (name, "text/javascript") for name in ("cytoscape.min.js", "dagre.min.js")
 }
-OFF_MAP = ("rule", "metric")  # shown as notes beside the map, and edited in their files
 
 
 def mtime_of(root):
@@ -38,10 +38,13 @@ def mtime_of(root):
     return ",".join(out)
 
 
+INLINE = ("links", "properties", "verified")  # each entry written on one line
+
+
 def to_node(value, flow=False):
     """Plain Python as a round-trip node, with each link and property map on one line, as `ontokit migrate` writes them."""
     if isinstance(value, dict):
-        node = CommentedMap((k, to_node(v, k in ("links", "properties"))) for k, v in value.items())
+        node = CommentedMap((k, to_node(v, k in INLINE)) for k, v in value.items())
         if flow:
             node.fa.set_flow_style()
         return node
@@ -58,7 +61,7 @@ def merge(node, new):
         for key in [k for k in node if k not in new]:
             del node[key]
         for key, value in new.items():
-            node[key] = merge(node[key], value) if key in node else to_node(value)
+            node[key] = merge(node[key], value) if key in node else to_node(value, key in INLINE)
         return node
     if isinstance(node, list) and isinstance(new, list):
         old, used, items, notes = list(node), set(), [], {}
@@ -118,19 +121,6 @@ def file_text(path, fm, body):
     return f"---\n{head}---\n{rest}"
 
 
-def page_doc(doc):
-    """The graph as the page draws it: rules and metrics leave the map and become its notes and goals."""
-    els = doc["elements"]
-    off = {id for id, e in els.items() if e["type"] in OFF_MAP}
-    pick = lambda t: [(id, e) for id, e in els.items() if e["type"] == t]
-    return {**doc, "elements": {id: e for id, e in els.items() if id not in off},
-            "links": [l for l in doc["links"] if l["from"] not in off and l["to"] not in off],
-            "rules": [{"id": id, "name": e["name"], "text": e["name"] + (f": {e['quote']}" if e.get("quote") else ""),
-                       "applies_to": e.get("applies_to", [])} for id, e in pick("rule")],
-            "goals": [{"id": id, "name": e["name"], "text": e["name"], **({"metric": e["measure"]} if "measure" in e else {}),
-                       **{k: e[k] for k in ("baseline", "target") if k in e}} for id, e in pick("metric")]}
-
-
 def bundle_files(root, page):
     """The bundle's files for the page's edited graph: ({id: (path, front matter, body)}, (index front matter, body),
     the files the bundle has now, errors).
@@ -138,16 +128,7 @@ def bundle_files(root, page):
     doc, errors, files, homes = load(root)
     if doc is None:
         raise ValueError("the bundle's files can't be read right now, so saving would overwrite them: " + "; ".join(errors[:3]))
-    gone = set(doc["elements"]) - set(page["elements"])
-    off = {id: e for id, e in doc["elements"].items() if e["type"] in OFF_MAP}
-    for e in off.values():  # a rule or metric no longer applies to what the page deleted
-        if gone & set(e.get("applies_to", [])):
-            e["applies_to"] = [i for i in e["applies_to"] if i not in gone]
-            if not e["applies_to"]:
-                del e["applies_to"]
-    els = {**page["elements"], **off}
-    links = page["links"] + [l for l in doc["links"] if l["from"] in off or l["to"] in off]
-    out, slots = {}, {}
+    els, out, slots = page["elements"], {}, {}
     for id, el in els.items():  # ids become file names, so check them before anything is written
         if not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", id) or el.get("type") not in (*FOLDERS, "step"):
             raise ValueError(f"'{id}' needs an id of lowercase letters, digits and hyphens, and a type from SCHEMA.md")
@@ -162,7 +143,7 @@ def bundle_files(root, page):
             if not parent or parent[1]["type"] != "process":
                 raise ValueError(f"“{el['name']}” is a step, so it must be part of a process: choose one as its parent")
             slots[id] = parent[1].setdefault("steps", {})[id] = {k: v for k, v in el.items() if k not in ("type", "parent")}
-    for link in links:
+    for link in page["links"]:
         home = homes.get(link_key(link))
         if home not in (link["from"], link["to"]):
             home = link["to"] if link["type"] == "performs" else link["from"]
@@ -170,7 +151,7 @@ def bundle_files(root, page):
             raise ValueError(f"a {link['type']} link joins '{link['from']}' to '{link['to']}', and one of them isn't on the map")
         entry = {**({"to": link["to"]} if home == link["from"] else {"from": link["from"]}),
                  **{k: v for k, v in link.items() if k not in ("from", "to")}}
-        if "status" in entry and entry["status"] == slots[home].get("status"):  # a link has the status of what it's written on
+        if "status" in entry and entry["status"] == slots[home].get("status") and "verified" not in entry:  # a link has the status of what it's written on
             del entry["status"]
         slots[home].setdefault("links", []).append(entry)
     head, about = read_md(root / "index.md")
@@ -232,16 +213,17 @@ def view(root, future=None):
     doc, errors, _, _ = load(root, future)
     if doc is None:  # often mid-edit: the page keeps its last good map and waits
         return {**out, "unreadable": "\n".join(errors[:3])}
-    diff = None
+    diff = roles = None
     if future:
         cur, cur_errors, _, _ = load(root)
         if cur is not None and not cur_errors:
             diff = {**changes(cur, doc), "file": "the current state",
                     "was": {id: e["name"] for id, e in cur["elements"].items() if id not in doc["elements"]}}
-    return {**out, "doc": page_doc(doc), "layout": read_layout(root), "errors": errors, "rules": RULES, "changes": diff}
+            roles = role_changes(cur, doc)
+    return {**out, "doc": doc, "layout": read_layout(root), "errors": errors, "rules": RULES, "changes": diff, "roles": roles}
 
 
-def serve(root, port=8765, open_browser=True, future=None):
+def serve(root, port=8765, open_browser=True, future=None, page=""):
     root = Path(root).resolve()
 
     class Handler(BaseHTTPRequestHandler):
@@ -297,6 +279,8 @@ def serve(root, port=8765, open_browser=True, future=None):
             path, name = self.route()
             if path is None:
                 return
+            if path == "/api/facts":  # of the page's graph, unsaved edits included
+                return self.send(200, facts(self.body()))
             if path != "/api/read":
                 return self.send(404, {"error": "not found"})
             try:
@@ -335,7 +319,7 @@ def serve(root, port=8765, open_browser=True, future=None):
     else:
         print(f"ports up to {port} are in use; choose one with --port")
         return 1
-    url = f"http://127.0.0.1:{port}/" + (f"?future={future}" if future else "")
+    url = f"http://127.0.0.1:{port}/" + (f"?future={future}" if future else "") + page
     print(f"Viewing {root.name}{f', future {future}' if future else ''} at {url} (Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)

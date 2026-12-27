@@ -1,6 +1,6 @@
 ---
 name: ontokit
-description: Build, update, check and use OntoKit bundles, folders of Markdown files that map how a business works, meaning its processes and steps, roles, systems, business objects with their fields and actions, rules, metrics, places and equipment. Use when someone wants to map a business process, plan automation or AI for one, or build software for one, or when a folder with an index.md holding `ontokit: 2` is read or edited.
+description: Build, update, check and use OntoKit bundles, folders of Markdown files that map how a business works, meaning its processes and steps, roles, systems, business objects with their fields and actions, rules, metrics, places and equipment. Use when someone wants to map a business process, plan automation or AI for one, or build software for one, or when an OntoKit bundle (a folder whose index.md declares the ontokit format) is read or edited.
 license: MIT
 ---
 

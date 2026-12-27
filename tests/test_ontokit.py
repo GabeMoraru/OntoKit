@@ -260,8 +260,8 @@ def test_viewer_serves_the_bundle_and_writes_edits_back_to_each_file(tmp_path):
     page["links"] += [{"from": "dock-lead", "to": "label-pallet", "type": "performs"}, {"from": "put-away", "to": "label-pallet", "type": "next"}]
     del page["elements"]["handheld-scanner"]
     page["links"] = [l for l in page["links"] if "handheld-scanner" not in (l["from"], l["to"])]
-    assert put(page)[0] == 409  # the first save changed the layout, not the files, but the page still has the old time
-    code, saved = put(page, call(url + "/mtime")[1]["mtime"])
+    assert put(page, "0")[0] == 409  # a file changed on disk since the page loaded
+    code, saved = put(page)
     assert code == 200 and saved["written"] == ["processes/receive.md", "roles/dock-lead.md"] and saved["removed"] == ["assets/handheld-scanner.md"]
     text = (root / "processes/receive.md").read_text()
     assert "    name: Count goods\n" in text and "      - { from: receiving-clerk, type: performs, status: assumed }\n" in text
@@ -271,6 +271,8 @@ def test_viewer_serves_the_bundle_and_writes_edits_back_to_each_file(tmp_path):
 
     code, refused = put(dict(page, elements={**page["elements"], "lost": {"type": "step", "name": "Lost"}}), saved["mtime"])
     assert code == 400 and "must be part of a process" in refused["errors"][0]
+    code, refused = put(dict(page, elements={**page["elements"], "../../x": {"type": "role", "name": "X"}}), saved["mtime"])
+    assert code == 400 and not (tmp_path / "x.md").exists()
     code, refused = put(dict(page, links=page["links"] + [{"from": "dock-lead", "to": "sku", "type": "next"}]), saved["mtime"])
     assert code == 400 and "'next' can't go from role 'dock-lead' to object 'sku'" in refused["errors"][0]
 

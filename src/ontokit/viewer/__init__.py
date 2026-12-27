@@ -148,6 +148,9 @@ def bundle_files(root, page):
     els = {**page["elements"], **off}
     links = page["links"] + [l for l in doc["links"] if l["from"] in off or l["to"] in off]
     out, slots = {}, {}
+    for id, el in els.items():  # ids become file names, so check them before anything is written
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", id) or el.get("type") not in (*FOLDERS, "step"):
+            raise ValueError(f"'{id}' needs an id of lowercase letters, digits and hyphens, and a type from SCHEMA.md")
     for id, el in els.items():
         if el["type"] != "step":
             rel = files[id] if Path(files.get(id, "")).stem == id else f"{FOLDERS[el['type']]}/{id}.md"

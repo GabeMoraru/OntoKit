@@ -2,7 +2,7 @@
 
 A plain-text map of how a business works: its processes and steps, the roles and systems involved, the business objects they create and change, and the rules and measures that govern them. Stakeholders see it as a process diagram and confirm what's true; coding agents read it to learn the business's words, records and rules before they build.
 
-![The inbound supply example in the OntoKit viewer: each process runs left to right in its own frame, and the roles, systems and objects it relies on sit in bands below, every link labelled](https://github.com/GabeMoraru/ontokit/raw/main/docs/viewer.png)
+![The inbound supply example in the OntoKit viewer: the steps for receiving goods run left to right in their frame, and the roles, systems and objects they rely on sit in bands below, every link labelled](https://github.com/GabeMoraru/ontokit/raw/main/docs/viewer.png)
 
 A map is a **bundle**: a folder of Markdown files, one per concept, with the facts in YAML front matter and longer text in the body. An LLM can write it from a conversation, people review it in a pull request, and an agent reads only the files it needs.
 
@@ -125,6 +125,7 @@ ontokit validate examples/inbound-supply
 ontokit diff examples/inbound-supply exception-agent
 ontokit read examples/inbound-supply > inbound-supply.md
 ontokit view examples/inbound-supply
+ontokit review examples/inbound-supply --owner buyer
 ontokit migrate old-maps/ inbound-supply/
 ```
 
@@ -132,7 +133,9 @@ ontokit migrate old-maps/ inbound-supply/
 
 `read` prints the bundle as a plain-language Markdown document, for anyone who would rather read it than look at it: the metrics, each process step by step, then every object, role, system, piece of equipment and place with what it connects to, the rules, the notes, what isn't confirmed yet, and what each future changes. It uses fixed templates, not an LLM, so the same bundle always gives the same text.
 
-`view` opens a local page that draws the bundle as a map: each process left to right in its own frame, with what it relies on below. The key filters by type and status and highlights pain points, the Review tab lists every unconfirmed fact with a Confirm button, and Edit mode adds, links and deletes, with undo for every change. Saving writes each change to the file it belongs in, changing only the edited lines, and keeps node positions in `.layout.yaml`. The menu on the bundle's name opens a future, read-only, with what it adds and changes marked. If a file changes on disk, for example because an agent edited it, the page reloads, and it refuses to save over those changes.
+`view` opens a local page that draws the bundle as a map: each process left to right in its own frame, with what it relies on below. Each process also has a view of its own. The key filters by type and status and shows where the pain points are, the Objects tab draws each object's states and the actions that move it between them, and Edit mode adds, links and deletes, with undo for every change. Saving writes each change to the file it belongs in, changing only the edited lines, and keeps node positions in `.layout.yaml`. The menu on the bundle's name opens a future, read-only, with what it adds and changes marked, and a Changes tab that says what is different for each role. If a file changes on disk, for example because an agent edited it, the page reloads, and it refuses to save over those changes.
+
+`review` opens the same page on the facts that still need someone's word, written as plain sentences. Each role gets its own, confirms or corrects them, and can set a date to be asked again. The file records who confirmed what and when. `--owner` takes a role's id, and leaving it out shows everyone's.
 
 `migrate` turns version 1 maps (`.onto.yaml`) into a bundle, with each future file as a future, and validates the result.
 

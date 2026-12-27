@@ -286,7 +286,8 @@ def check(doc, files=None):
 
 
 def _no_status(x):
-    return {k: v for k, v in x.items() if k != "status"}
+    """An element or link without how sure we are of it: its status, who confirmed it and until when."""
+    return {k: v for k, v in x.items() if k not in ("status", "verified", "stale_after")}
 
 
 def link_key(link):
@@ -330,9 +331,12 @@ def validate(root):
     if doc is None or errors:
         return errors, [], []
     count = lambda t: sum(1 for e in doc["elements"].values() if e["type"] == t)
-    unconfirmed = sum(1 for x in [*doc["elements"].values(), *doc["links"]] if x.get("status", "assumed") != "confirmed")
+    known = [*doc["elements"].values(), *doc["links"]]
+    unconfirmed = sum(1 for x in known if x.get("status", "assumed") != "confirmed")
+    stale = sum(1 for x in known if x.get("stale_after", "9999") < datetime.date.today().isoformat())
     lines = [", ".join(f"{count(t)} {FOLDERS[t] if count(t) != 1 else t}" for t in FOLDERS if count(t)) +
              f", {count('step')} steps, {len(doc['links'])} links; {unconfirmed} facts not confirmed, "
+             f"{f'{stale} due to be confirmed again, ' if stale else ''}"
              f"{len(doc.get('open_questions', []))} open questions"]
     warnings = []
     for name in futures(root):

@@ -22,14 +22,13 @@ def git(cwd, *args):
 
 
 @pytest.fixture
-def repo(tmp_path, monkeypatch):
+def repo(tmp_path):
     """The example in a folder of a new git repository, committed."""
-    for who in ("AUTHOR", "COMMITTER"):
-        monkeypatch.setenv(f"GIT_{who}_NAME", "T")
-        monkeypatch.setenv(f"GIT_{who}_EMAIL", "t@example.com")
     root = tmp_path / "repo" / "docs" / "inbound"
     shutil.copytree(EXAMPLE, root)
     git(tmp_path, "init", "-q", "repo")
+    git(root, "config", "user.name", "T")  # in the repository, because an MCP client doesn't pass on the environment
+    git(root, "config", "user.email", "t@example.com")
     git(root, "add", "-A")
     git(root, "commit", "-qm", "Bundle")
     return root

@@ -59,7 +59,7 @@
   .search input::placeholder { color: var(--on-sheet-2); }
   .search input:focus { outline: none; width: 280px; background: var(--surface); color: var(--ink); border-color: var(--road); caret-color: var(--sheet); }
   .search input:focus + kbd { opacity: 0; }
-  .search kbd { position: absolute; right: 8px; font: 11px/16px inherit; padding: 0 5px; border-radius: 4px; border: 1px solid var(--on-sheet-2); color: var(--on-sheet-2); transition: opacity var(--fast); }
+  .search kbd { position: absolute; right: 8px; font-family: inherit; font-size: 11px; line-height: 16px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--on-sheet-2); color: var(--on-sheet-2); transition: opacity var(--fast); }
   .seg { position: relative; display: flex; padding: 3px; border-radius: 9px; background: var(--sheet-2); }
   .seg button { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 0; background: transparent; color: var(--on-sheet-2); border-radius: 6px; cursor: pointer; font-weight: 600; transition: color var(--med) var(--ease), background-color var(--med) var(--ease), box-shadow var(--med) var(--ease); }
   .seg button:hover { color: var(--on-sheet); }
@@ -107,7 +107,7 @@
   .key .reset.on { display: inline-flex; animation: swap var(--med) var(--ease); }
 
   /* Work area */
-  main { grid-column: 1 / 2; position: relative; min-height: 0; }
+  main { overflow: hidden; grid-column: 1 / 2; position: relative; min-height: 0; }
   .view { position: absolute; inset: 0; transition: opacity var(--med) var(--ease), transform var(--med) var(--ease), filter var(--med) var(--ease); }
   .view[hidden] { display: block; opacity: 0; transform: scale(0.99); filter: blur(2px); pointer-events: none; }
   #graph { position: absolute; inset: 0; opacity: 0; transition: opacity var(--slow) var(--ease); }
@@ -275,6 +275,11 @@
   blockquote { margin: 10px 0; font-size: 15px; line-height: 1.5; }
   .signed { display: flex; align-items: center; gap: 6px; }
   /* Above the filters, so it stays under the pointer when a view brings a second row of them. */
+  .heatkey { left: 12px; top: 12px; gap: 3px; padding: 7px 12px; font-size: 12px; color: var(--ink-2); max-width: calc(100% - 24px); }
+  .heatkey[hidden] { display: none; }
+  .heatkey b { color: var(--ink); margin: 0 5px 0 0; } .heatkey i + b { margin: 0 8px 0 5px; }
+  .heatkey i { flex: none; width: 16px; height: 12px; border-radius: 3px; background: #c83122; }
+  .heatkey i:nth-of-type(1) { opacity: 0.2; } .heatkey i:nth-of-type(2) { opacity: 0.3; } .heatkey i:nth-of-type(3) { opacity: 0.4; } .heatkey i:nth-of-type(4) { opacity: 0.5; }
   .views { position: relative; display: flex; flex: 1 0 100%; min-width: 0; margin: -2px 0 2px -4px; overflow-x: auto; scrollbar-width: none; }
   .keys { display: contents; }
   .views[hidden] { display: none; }
@@ -316,8 +321,10 @@
   .one .btn { width: 28px; height: 28px; }
   .askcard .actions { margin-top: 18px; gap: 8px; }
   .btn.big { height: 40px; padding: 0 16px; font-size: 14px; }
-  .btn kbd { font: 600 11px/16px inherit; min-width: 18px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--rule); color: var(--ink-2); }
-  .askfoot { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule-soft); font-size: 12px; color: var(--ink-2); }
+  .btn kbd { font-family: inherit; font-size: 11px; line-height: 16px; font-weight: 600; min-width: 18px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--rule); color: var(--ink-2); }
+  .askcard:focus { outline: none; }
+  body[data-tab="review"] aside [data-status="confirmed"] { display: none; } /* the card asks; a second Confirm beside it would sign less than it says */
+  .askfoot { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule-soft); font-size: 12px; color: var(--ink-2); }
   .askfoot label { display: flex; align-items: center; gap: 6px; }
   .askfoot select { height: 28px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); font-weight: 600; transition: border-color var(--fast); }
   .askfoot select:hover { border-color: var(--ink-3); }
@@ -345,6 +352,7 @@
   /* Objects: a lifecycle is a road with a station for each state */
   #life { overflow-x: auto; margin: 14px 0 0; padding-bottom: 6px; }
   .life { position: relative; }
+  #act > p { margin: 0; padding: 12px 0; }
   #act:not(:empty) { min-height: 60px; } /* two lines, so picking an action moves nothing below it */
   .life svg { position: absolute; inset: 0; overflow: visible; }
   .life .casing { stroke: var(--casing); stroke-width: 9; fill: none; }
@@ -370,6 +378,18 @@
   @keyframes station-in { from { transform: scale(0); } }
   .life.enter :is(.lane, .act, .statename, .gap) { animation: fade 420ms 260ms ease-out backwards; }
   .nolife { padding: 18px 0; color: var(--q); font-weight: 600; }
+  .down { position: relative; list-style: none; margin: 20px 0 8px; padding: 0; }
+  .down li { position: relative; padding: 0 0 22px 36px; }
+  .down li::before { content: ""; position: absolute; left: 4.5px; top: 2px; width: 13px; height: 13px; border: 3px solid var(--sheet); border-radius: 50%; background: var(--surface); z-index: 1; box-sizing: content-box; margin: -1px 0 0 -3px; }
+  .down li.ask::before { border: 3px dotted var(--q); }
+  .down li:not(:last-of-type)::after { content: ""; position: absolute; left: 10px; top: 22px; bottom: 0; border-left: 2px dotted var(--ink-3); }
+  .down li.on::after { left: 7px; width: 6px; border: 1.3px solid var(--casing); background: var(--road); }
+  .down li > b { display: block; line-height: 22px; }
+  .down li > b::first-letter { text-transform: uppercase; }
+  .down .q { display: block; font-size: 12.5px; font-weight: 600; color: var(--q); }
+  .down .act { position: static; display: block; justify-items: start; width: 100%; margin: 6px 0 0 -10px; padding: 7px 10px; text-align: left; }
+  .down .act > * { display: block; }
+  .down .runner { position: absolute; left: 0; top: 0; z-index: 2; width: 10px; height: 10px; border-radius: 50%; background: var(--sheet); border: 2px solid var(--surface); opacity: 0; }
   .acttext { display: flex; align-items: baseline; gap: 12px; padding: 12px 0; font-size: 15px; }
   .acttext p { margin: 0; max-width: 72ch; }
   .blocks { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 48px; }
@@ -383,7 +403,7 @@
   .cols span:last-child { grid-column: 3; }
   .chrow { padding: 14px 16px 16px; border-top: 1px solid var(--rule); animation: swap var(--slow) calc(var(--i) * 45ms) var(--ease) backwards; }
   .chrow header { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 8px; }
-  .kind { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 6px; background: #dfeaf6; color: #1d4a73; }
+  .kind { flex: none; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 6px; background: #dfeaf6; color: #1d4a73; }
   .gone .kind { background: #fbe3df; color: #8a2016; }
   .new .kind { background: #d9eedd; color: #14532d; }
   .chrow .says li { padding: 3px 0; }
@@ -403,9 +423,13 @@
     .askcard.enter, .askcard.yes, .askcard.skip, .chrow, .turn svg, .alldone h2, .fix, .life.enter .station { animation-name: fade !important; animation-delay: 0s !important; }
     .askcard.yes, .askcard.skip { animation-name: none !important; }
     .life.enter .casing, .life.enter .road, .yes .stamp path { animation: none; stroke-dashoffset: 0; }
-    .trip i, .yes .stamp { transition: none; }
+    .trip i, .yes .stamp, .views .pill { transition: none; }
   }
 
+  @media (pointer: coarse) {
+    .one { gap: 10px; } .one .btn { width: 44px; height: 44px; } .btn.big { height: 44px; }
+    .btn kbd { display: none; }
+  }
   @media (max-width: 900px) {
     body { grid-template: auto auto 1fr 42vh / minmax(0, 1fr); }
     .views { flex-basis: 100%; max-width: 100%; }
@@ -501,6 +525,7 @@
     <div id="bands" aria-hidden="true"><div class="plane" id="plane"></div></div>
     <div id="graph" aria-label="Process map"></div>
     <div class="empty-map" id="empty" hidden><div><b>This map is empty.</b><br>Switch to Edit and add the first step, or ask your AI agent to map a document.</div></div>
+    <div class="float heatkey" id="heatkey" hidden><b>Less pain</b><i></i><i></i><i></i><i></i><b>More</b><span>Counts a step’s own pain points and those of what it works with.</span></div>
     <div class="hint" id="hint"></div>
     <div class="float tools" id="tools" hidden>
       <button class="btn ghost small" id="add"><svg class="i"><use href="#i-plus"/></svg>Add</button>
@@ -553,12 +578,13 @@ const LINK_COLOR = { next: "#865725", performs: "#953490", uses: "#0072a3", read
 const NOTES = { pain: ["Pain points", "i-pain", "#c83122"], opp: ["Opportunities", "i-opp", "#137738"], q: ["Questions", "i-q", "#2063b0"], chg: ["Changes", "i-diff", "#1d4a73"] };
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const MOVE = REDUCED ? 0 : 420;
+const PHONE = () => matchMedia("(max-width: 900px)").matches;
 
 // ---------- State ----------
 const S = { doc: null, changes: null, mtime: 0, dirty: false, mode: "view", tab: "map", focus: null, orient: "LR",
   hiddenTypes: new Set(), hiddenStatus: new Set(), marks: new Set(), query: "", linkFrom: null, errors: [], spell: true, bands: [],
   futures: [], search: location.search, multi: false, view: null, stage: null, pos: {}, card: null,
-  facts: [], owners: {}, owner: "", signer: "", expiry: "", skipped: [], signed: 0, note: null, busy: false,
+  facts: [], owners: {}, owner: "", signer: "", expiry: "", skipped: [], signed: 0, note: null, busy: false, shown: {},
   object: null, action: null, roles: null, role: null };
 let cy;
 const $ = id => document.getElementById(id);
@@ -626,11 +652,11 @@ function nodeData(id, e) {
   const chg = changeOf(id);
   if (chg) { const b = chg === "new" ? tag("NEW", "#137738") : tag("CHANGED", "#1d4a73"); const low = e.kind === "decision"; // its name sits above it
     imgs.push(b.uri); px.push("0%"); py.push(low ? "100%" : "0%"); ox.push(8 - b.w); oy.push(low ? 12 : -12); iw.push(b.w); ih.push(17); fit.push("none"); clip.push("none"); cont.push("over"); }
-  if (pain || opp) { const b = badge(pain, opp); imgs.push(b.uri); px.push("100%"); py.push("0%"); ox.push(b.w / 2 + 4); oy.push(-11); iw.push(b.w); ih.push(15); fit.push("none"); clip.push("none"); cont.push("over"); }
+  if (pain || opp) { const b = badge(pain, opp); imgs.push(b.uri); px.push("100%"); py.push("0%"); ox.push(b.w / 2 + 4); oy.push(e.kind === "decision" ? 12 : -11); iw.push(b.w); ih.push(15); fit.push("none"); clip.push("none"); cont.push("over"); }
   // A process is lettered like a map region: spaced capitals.
   const region = Object.values(S.doc.elements).some(c => c.parent === id);
   const name = region ? [...(e.name || id).toUpperCase()].join("\u200A") : e.name || id;
-  return { id, label: name + (st === "unknown" ? " ?" : ""), type: e.type, kind: e.kind || "", status: st,
+  return { wide: pain && opp ? 1 : 0, id, label: name + (st === "unknown" ? " ?" : ""), type: e.type, kind: e.kind || "", status: st,
     color: t.color, tint: t.tint, pain, opp, q: questionCount(id), chg,
     parent: S.doc.elements[e.parent] ? e.parent : undefined,
     bg: imgs.length ? imgs : ["none"], bgpx: px.length ? px : ["50%"], bgpy: py.length ? py : ["50%"], bgox: ox.length ? ox : [0], bgoy: oy.length ? oy : [0],
@@ -646,17 +672,19 @@ const P = v => n => n.data(v);
 // A step box grows to fit its name, wrapped the way cytoscape 3.35 wraps it: it adds each word with the space
 // after it while the line stays within 134px. A word longer than that stays whole, so the box widens instead.
 const measure = document.createElement("canvas").getContext("2d");
-function stepBox(n) {
-  measure.font = "normal 600 15px system-ui, -apple-system, sans-serif";
+function stepBox(n, size = 15) {
+  const most = size === 15 ? 134 : 148;
+  measure.font = `normal 600 ${size}px system-ui, -apple-system, sans-serif`;
   const width = t => Math.ceil(measure.measureText(t).width);
   let lines = 1, line = "", widest = 0;
   for (const part of n.data("label").match(/\S+\s*/g) || []) {
-    if (line && width(line + part) > 134) { lines++; line = ""; }
+    if (line && width(line + part) > most) { lines++; line = ""; }
     line += part;
     widest = Math.max(widest, width(part.trim()));
   }
-  return { w: Math.max(150, widest + 16), h: Math.max(54, 15 * lines + 24) };
+  return { w: Math.max(most + 16, widest + 16), h: Math.max(54, size * lines + 24) };
 }
+const FADE = REDUCED ? "0ms" : "220ms";
 const STYLE = [
   { selector: "node", style: {
       label: "data(label)", "font-family": "system-ui, -apple-system, sans-serif",
@@ -667,10 +695,10 @@ const STYLE = [
       "background-image": P("bg"), "background-position-x": P("bgpx"), "background-position-y": P("bgpy"),
       "background-offset-x": P("bgox"), "background-offset-y": P("bgoy"), "background-width": P("bgw"), "background-height": P("bgh"),
       "background-fit": P("bgfit"), "background-clip": P("bgclip"), "background-image-containment": P("bgcont"),
-      "background-repeat": "data(repeat)", "bounds-expansion": 18,
+      "background-repeat": "data(repeat)", "bounds-expansion": n => (n.data("wide") ? 44 : 18),
       "underlay-color": "#12375a", "underlay-opacity": 0, "underlay-padding": 4, "underlay-shape": "round-rectangle",
       "transition-property": "opacity, border-width, underlay-opacity, underlay-padding, underlay-color, background-color, border-color, text-opacity",
-      "transition-duration": "220ms", "transition-timing-function": "ease-out-cubic" } },
+      "transition-duration": FADE, "transition-timing-function": "ease-out-cubic" } },
   { selector: "node[type = 'step']", style: {
       width: n => stepBox(n).w, height: n => stepBox(n).h, "text-valign": "center", "text-margin-y": 0, "text-max-width": 134, "font-size": 15,
       "text-outline-width": 0, "border-width": 2, "corner-radius": 7 } },
@@ -681,6 +709,9 @@ const STYLE = [
       "text-valign": "top", "text-halign": "center", "text-margin-y": 26, "font-size": 12, "font-weight": 700, color: "#545f6c",
       padding: 34, "text-outline-width": 0, "text-wrap": "none", "font-size": 11, color: "#223e61" } },
   { selector: "node.tb[kind = 'decision']", style: { "text-valign": "center", "text-halign": "left", "text-margin-y": 0, "text-margin-x": -8 } },
+  { selector: "node.far[type = 'step']", style: { width: n => stepBox(n, 17).w, height: n => stepBox(n, 17).h, "text-max-width": 148, "font-size": 17 } },
+  { selector: "node.far[kind = 'decision']", style: { width: 72, height: 72, "text-max-width": 176 } },
+  { selector: "node.far:parent", style: { "font-size": 15, "text-margin-y": 30 } },
   { selector: "node[status = 'assumed']", style: { "border-style": "dashed", "border-dash-pattern": [6, 3] } },
   { selector: "node[status = 'unknown']", style: { "border-style": "dotted", "background-color": "#fcfefc" } },
   { selector: "node[chg != '']", style: { "bounds-expansion": 64 } },
@@ -695,15 +726,16 @@ const STYLE = [
       "text-background-color": "#f3f8f4", "text-background-opacity": 1, "text-background-padding": 2, "text-background-shape": "round-rectangle",
       label: "", "text-opacity": 0, "source-label": "", "source-text-offset": e => e.data("ld") || 24, "source-text-rotation": "none", "font-size": 12,
       "transition-property": "opacity, width, line-color, text-opacity, line-outline-width",
-      "transition-duration": "220ms", "transition-timing-function": "ease-out-cubic" } },
+      "transition-duration": FADE, "transition-timing-function": "ease-out-cubic" } },
   { selector: "edge[type = 'next']", style: {
       width: 5, "line-color": "#f8ca65", "line-outline-width": 1.25, "line-outline-color": "#865725",
       "target-arrow-shape": "triangle", "target-arrow-color": "#865725", "arrow-scale": 0.9, opacity: 1, "source-label": "data(cond)", "text-opacity": 1, "text-rotation": "none", "font-size": 12 } },
+  { selector: "edge.far[type = 'next']", style: { "font-size": 15, "text-wrap": "wrap", "text-max-width": 92 } },
   // Arrowheads mean something moves: information travels the way the arrow points. Plain lines are relationships.
   { selector: "edge[type = 'writes'], edge[type = 'feeds']", style: { "target-arrow-shape": "triangle" } },
   { selector: "edge[type = 'reads']", style: { "source-arrow-shape": "triangle" } },
   { selector: "edge[type = 'owns'], edge[type = 'located_at'], edge[type = 'stored_in'], edge[type = 'related']", style: { width: 1 } },
-  { selector: "edge.moving", style: { opacity: 0, "text-opacity": 0 } },
+  { selector: "edge.moving[type != 'next']", style: { opacity: 0, "text-opacity": 0 } },
   { selector: "edge[status = 'assumed']", style: { "line-style": "dashed", "line-dash-pattern": [7, 4] } },
   { selector: "edge[status = 'unknown']", style: { "line-style": "dotted" } },
   { selector: "edge[type = 'next'].show-label", style: { "source-label": "data(text)", "text-opacity": 1, opacity: 1 } },
@@ -717,15 +749,17 @@ const STYLE = [
   { selector: "node.flash", style: { "underlay-color": "#f8ca65", "underlay-opacity": 0.9, "underlay-padding": 14 } },
   { selector: "node.source", style: { "underlay-color": "#f8ca65", "underlay-opacity": 0.8, "underlay-padding": 10 } },
   { selector: ".dim", style: { opacity: 0.16, "text-opacity": 0.4 } },
+  { selector: ".hush", style: { opacity: 0.55 } },
+  { selector: "node.mark[kind = 'decision']", style: { "underlay-shape": "ellipse" } },
   { selector: "node.off", style: { opacity: 0.06, "text-opacity": 0, events: "no" } },
-  { selector: "node.away", style: { opacity: 0 } },
-  { selector: "edge.off", style: { opacity: 0, "text-opacity": 0, events: "no" } },
+  { selector: "node.away", style: { opacity: 0, "transition-duration": REDUCED ? "0ms" : "90ms" } },
+  { selector: "edge.off", style: { "transition-duration": REDUCED ? "0ms" : "90ms", opacity: 0, "text-opacity": 0, events: "no" } },
 ];
 
 function initGraph() {
   cy = cytoscape({ container: $("graph"), style: STYLE, minZoom: 0.15, maxZoom: 3,
     autoungrabify: true, boxSelectionEnabled: false });
-  cy.on("tap", "node", e => S.linkFrom !== null ? pickLinkEnd(e.target) : select(e.target));
+  cy.on("tap", "node", e => { if (S.linkFrom !== null) return pickLinkEnd(e.target); select(e.target); if (PHONE()) setPanel(true); });
   cy.on("tap", "edge", e => select(e.target));
   cy.on("tap", e => { if (e.target === cy) { if (S.linkFrom !== null) cancelLink(); else select(null); } });
   // Pointing at an element or a line lifts its lines and names them.
@@ -816,6 +850,9 @@ const TB = () => S.orient === "TB";
 const toXY = (u, v) => (TB() ? { x: v, y: u } : { x: u, y: v });
 const toUV = p => (TB() ? { u: p.y, v: p.x } : { u: p.x, v: p.y });
 // How far a band's row reaches before and after its elements' centres, labels included.
+// The view of every process is seen from further away, so it is lettered larger.
+const FAR = () => S.multi && !S.view;
+function dress() { cy.nodes().stop(true, true); cy.nodes().toggleClass("tb", TB()); cy.elements().toggleClass("far", FAR()); }
 const ROW = () => (TB() ? { before: 54, after: 54 } : { before: 18, after: 46 });
 function extent(n) {
   const bb = n.isParent() ? n.boundingBox({ includeLabels: false }) : null;
@@ -833,6 +870,7 @@ function processOrder() {
 }
 
 function runLayout(animate = true) {
+  dress();
   const live = stage(), lines = stageEdges(), spine = live.filter(isSpine), at = {};
   // dagre lays out the steps and routes the flow around them; its bend points become right-angle routes later.
   // Room between step columns grows with what has to fit there: a supporting element and its name, and the
@@ -849,7 +887,7 @@ function runLayout(animate = true) {
   spine.forEach(n => { if (n.parent().length && spine.contains(n.parent())) g.setParent(n.id(), n.parent().id()); });
   const flowEdges = lines.filter("[type = 'next']").filter(e => spine.contains(e.source()) && spine.contains(e.target()) && !e.source().isParent() && !e.target().isParent());
   flowEdges.forEach(e => g.setEdge(e.source().id(), e.target().id(), { minlen: 1, weight: 2,
-    width: e.data("cond") ? Math.min(180, e.data("cond").length * 6.5) : 0, height: e.data("cond") ? 16 : 0, labelpos: "c" }, e.id()));
+    width: e.data("cond") ? Math.min(FAR() ? 92 : 180, e.data("cond").length * (FAR() ? 8 : 6.5)) : 0, height: e.data("cond") ? 16 : 0, labelpos: "c" }, e.id()));
   if (spine.length) dagre.layout(g);
   spine.forEach(n => { const d = g.node(n.id()); if (d && !n.isParent() && d.x != null) at[n.id()] = toUV({ x: d.x, y: d.y }); });
   flowEdges.forEach(e => {
@@ -859,7 +897,7 @@ function runLayout(animate = true) {
   // dagre packs processes as tightly as steps, so their frames overlap: push each clear of those it shares columns with.
   const frames = spine.filter(n => n.isParent() && !n.parent().length).map(p => p.descendants().filter(k => at[k.id()])).filter(k => k.length);
   const span = (kids, k) => [Math.min(...kids.map(n => at[n.id()][k] - extent(n)[k] / 2)), Math.max(...kids.map(n => at[n.id()][k] + extent(n)[k] / 2))];
-  const pad = kids => 34 + 20 + Math.max(...kids.map(n => (n.data("chg") ? 64 : 18))); // the frame's padding, a name above, and each node's bounds-expansion
+  const pad = kids => 34 + 20 + Math.max(...kids.map(n => (n.data("chg") ? 64 : TB() && n.data("kind") === "decision" ? 140 : 18))); // the frame's padding, a name above, and each node's bounds-expansion
   // Processes no flow joins stack in the order work passes between them, each from the same start.
   const joined = flowEdges.some(e => !e.source().parent().same(e.target().parent()));
   if (joined) frames.sort((a, b) => span(a, "v")[0] - span(b, "v")[0]);
@@ -927,14 +965,22 @@ function runLayout(animate = true) {
     support.filter(n => bandOf(n) === b).forEach(n => { at[n.id()].v = v; });
     top = v + row.after;
   });
-  cy.nodes().toggleClass("tb", TB());
-  const go = animate && MOVE > 0;
-  if (go) cy.edges().addClass("moving");
-  drawBands(n => at[n.id()] || toUV(n.position()), go);
-  const lay = live.layout({ name: "preset", positions: n => (at[n.id()] ? toXY(at[n.id()].u, at[n.id()].v) : n.position()),
-    animate: go, animationDuration: MOVE, animationEasing: "ease-out-quart", fit: false });
-  lay.one("layoutstop", () => { routeEdges(); cy.edges().removeClass("moving"); fitReadable(go); });
-  lay.run();
+  drawBands(n => at[n.id()] || toUV(n.position()), animate && MOVE > 0);
+  arrive(live.not(":parent").filter(n => at[n.id()]), n => toXY(at[n.id()].u, at[n.id()].v), animate);
+}
+// Put elements at their places, and move them and the view there together. Lines are routed for where things end up.
+function arrive(nodes, to, animate) {
+  const from = new Map(nodes.map(n => [n.id(), { ...n.position() }])), go = animate && MOVE > 0;
+  nodes.positions(to);
+  routeEdges();
+  if (!go) return fitReadable(false);
+  const view = fitTo();
+  nodes.positions(n => from.get(n.id()));
+  cy.edges().addClass("moving");
+  cy.stop(true);
+  // A slow start, so what leaves has faded before the rest crosses its place.
+  nodes.forEach(n => { n.animate({ position: to(n) }, { duration: MOVE, easing: "ease-in-out-cubic" }); });
+  cy.animate(view, { duration: MOVE, easing: "ease-in-out-cubic", complete: () => cy.edges().removeClass("moving") });
 }
 
 // ---------- Routing ----------
@@ -1073,9 +1119,12 @@ function routeEdges(edges = stageEdges(), replan = true) {
       const off = (((e.data("index") || 0) % 3) - 1) * 6;
       path = [[A.u + A.hu, A.v]];
       let cur = path[0];
-      const straight = Math.abs(A.v - B.v) < 1 && !spineNodes.some(n => { const b = box(n); return !n.isParent() && b.u > A.u + 1 && b.u < B.u - 1 && Math.abs(b.v - A.v) < b.hv + 30; });
-      for (const q of [...((!straight && e.data("fp")) || []), [B.u - B.hu, B.v]]) {
-        if (Math.abs(q[1] - cur[1]) > 1) { const m = (cur[0] + q[0]) / 2 + off; path.push([m, cur[1]], [m, q[1]]); }
+      const inWay = spineNodes.filter(n => { const b = box(n); return !n.isParent() && b.u > A.u + 1 && b.u < B.u - 1 && Math.abs(b.v - A.v) < b.hv + 30; }).map(box);
+      const straight = Math.abs(A.v - B.v) < 1 && !inWay.length;
+      // Saved places come without dagre's route: go over whatever stands between the two steps.
+      const over = () => { const v = Math.min(...inWay.map(b => b.v - b.hv)) - 26; return [[Math.min(...inWay.map(b => b.u - b.hu)) - 12, v], [Math.max(...inWay.map(b => b.u + b.hu)) + 12, v]]; };
+      for (const q of [...(straight ? [] : e.data("fp") || (inWay.length ? over() : [])), [B.u - B.hu, B.v]]) {
+        if (Math.abs(q[1] - cur[1]) > 1) { const m = !e.data("fp") && cur === path[0] ? cur[0] + Math.min(24 + off, (q[0] - cur[0]) / 2) : (cur[0] + q[0]) / 2 + off; path.push([m, cur[1]], [m, q[1]]); }
         cur = q;
       }
       path.push([B.u - B.hu, B.v]);
@@ -1119,12 +1168,12 @@ function routeEdges(edges = stageEdges(), replan = true) {
 }
 // Put each line's verb on its own route where it overlaps no element and no other verb.
 function placeLabels(routes) {
-  const boxes = stage().not(":parent").map(n => { const p = n.position(), w = n.width() / 2 + 4, h = n.height() / 2 + 4;
-    return { x1: p.x - w, x2: p.x + w, y1: p.y - h, y2: p.y + h + (isSpine(n) ? 0 : 30) }; });
+  const boxes = stage().not(":parent").map(n => { const p = n.position(), w = isSpine(n) ? n.width() / 2 + 4 : 50, h = n.height() / 2 + 4;
+    return { x1: p.x - w, x2: p.x + w, y1: p.y - h, y2: p.y + h + (isSpine(n) ? 0 : 44) }; });
   const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
   const placed = [];
   routes.filter(([e]) => e.data("text")).sort((a, z) => a[0].data("text").length - z[0].data("text").length).forEach(([e, pts]) => {
-    const w = e.data("text").length * 6.4 + 10, h = 16, segs = [];
+    const long = e.data("text").length * (FAR() ? 8 : 6.4), w = (FAR() ? Math.min(92, long) : long) + 10, h = FAR() ? 16 * Math.ceil(long / 92) : 16, segs = [];
     let run = 0;
     for (let i = 1; i < pts.length; i++) { const len = Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y); segs.push({ a: pts[i - 1], b: pts[i], at: run, len }); run += len; }
     let best = null;
@@ -1196,9 +1245,13 @@ function rerouteAround(n) {
 }
 // Fit the whole map. One too big to take in at once opens at a readable size instead, at the flow's beginning.
 const MIN_ZOOM = 0.75, WHOLE = 0.4; // names read at 0.75; below 0.4 a map is only shapes
-function fitReadable(animate, eles = cy.elements().not(".off, .leaving"), center = null, floor = MIN_ZOOM) {
-  if (!eles.length) return;
-  const bb = { ...eles.boundingBox() }, pad = 48;
+function fitReadable(animate, ...how) {
+  const view = fitTo(...how);
+  if (animate && MOVE) cy.animate(view, { duration: MOVE, easing: "ease-out-quart" }); else cy.viewport(view);
+}
+function fitTo(eles = cy.elements().not(".off, .leaving"), center = null, floor = MIN_ZOOM) {
+  if (!eles.length) return { zoom: cy.zoom(), pan: { ...cy.pan() } };
+  const bb = { ...eles.boundingBox() }, pad = 28;
   if (!center) S.bands.filter(r => bandShown(r.type)).forEach(r => { const a = toXY(r.u1, r.v1), b = toXY(r.u2, r.v2);
     bb.x1 = Math.min(bb.x1, a.x); bb.y1 = Math.min(bb.y1, a.y); bb.x2 = Math.max(bb.x2, b.x); bb.y2 = Math.max(bb.y2, b.y); });
   bb.w = bb.x2 - bb.x1; bb.h = bb.y2 - bb.y1;
@@ -1207,7 +1260,7 @@ function fitReadable(animate, eles = cy.elements().not(".off, .leaving"), center
   const tooWide = bb.w * zoom > cy.width() - 2 * pad, tooTall = bb.h * zoom > room - 2 * pad;
   const pan = { x: !tooWide ? (cy.width() - bb.w * zoom) / 2 - bb.x1 * zoom : center ? cy.width() / 2 - center.x * zoom : pad - bb.x1 * zoom,
                 y: !tooTall ? (room - bb.h * zoom) / 2 - bb.y1 * zoom : center ? cy.height() / 2 - center.y * zoom : pad - bb.y1 * zoom };
-  if (animate && MOVE) cy.animate({ zoom, pan }, { duration: MOVE, easing: "ease-out-quart" }); else cy.viewport({ zoom, pan });
+  return { zoom, pan };
 }
 
 // How much pain sits on a step: its own points count twice, then one for each on its links and on what it works with.
@@ -1229,8 +1282,8 @@ function refresh() {
       const heat = S.marks.has("pain") ? painAt(n) : 0;
       const marked = heat ? "pain" : [...S.marks].find(m => (m === "pain" && n.data("pain")) || (m === "opp" && n.data("opp")) || (m === "q" && n.data("q")) || (m === "chg" && n.data("chg")));
       const matches = !q || (e.name || "").toLowerCase().includes(q) || n.id().includes(q);
-      const dim = !off && !n.isParent() && ((S.marks.size && !marked) || !matches || (focus && !focus.contains(n))); // a group's fade would cover what is inside it
-      n.toggleClass("away", !onStage(n)).toggleClass("off", off).toggleClass("dim", !!dim).toggleClass("mark", !!marked && !off);
+      const dim = !off && !n.isParent() && (!matches || (focus && !focus.contains(n))); // a group's fade would cover what is inside it
+      n.toggleClass("away", !onStage(n)).toggleClass("off", off).toggleClass("dim", !!dim).toggleClass("hush", !!S.marks.size && !marked && !off && !dim && !n.isParent()).toggleClass("mark", !!marked && !off);
       if (marked) n.data({ markColor: NOTES[marked][2], markPad: 8 + 5 * Math.min(heat, 5), markFade: 0.16 + 0.07 * Math.min(heat, 5) });
     });
     cy.edges().forEach(ed => {
@@ -1643,6 +1696,7 @@ function afterKey() {
   const sel = selected();
   if (sel.length && sel.hasClass("off")) select(null);
   refresh(); renderKey();
+  $("heatkey").hidden = !S.marks.has("pain");
 }
 
 // ---------- Facts and sign-off ----------
@@ -1749,7 +1803,7 @@ function renderReview(animate = true) {
   const who = S.owner && S.owner !== "-" ? nameOf(S.owner) : "";
   const total = S.signed + queue.length, now = queue[0];
   const signer = `<label>Confirming as<select id="signer"><option value="">Choose…</option>${notesOf("role").map(r => `<option value="${esc(r.id)}" ${S.signer === r.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}${S.signer && !d.elements[S.signer] ? `<option selected value="${esc(S.signer)}">${esc(S.signer)}</option>` : ""}<option value="+">Someone else…</option></select></label>
-    <label>Ask again<select id="expiry">${[["", "never"], ["3", "in 3 months"], ["6", "in 6 months"], ["12", "in a year"]].map(([v, n]) => `<option value="${v}" ${S.expiry === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
+    <label>Ask again<select id="expiry">${[["", "no date set"], ["3", "in 3 months"], ["6", "in 6 months"], ["12", "in a year"]].map(([v, n]) => `<option value="${v}" ${S.expiry === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
   const row = (c, sub) => `<button class="rrow" data-card="${esc(c.on)}"><span class="what">${glyph(d.elements[c.on].type, status(d.elements[c.on]), 18)}<span class="txt"><span class="name">${esc(d.elements[c.on].name)}</span><span class="sub">${sub}</span></span></span>${icon("i-next")}</button>`;
   const notes = (key, title, lead) => { const list = (d[key] || []).filter(n => !n.text.startsWith("Correction from ")); return !list.length ? "" : `<h2>${title}<span class="n">${list.length}</span></h2><p class="lead">${lead}</p><div class="rows">${list.map(n => `<div class="noterow">${esc(n.text)}${(n.applies_to || []).length ? `<div class="refs">${n.applies_to.map(refChip).join("")}</div>` : ""}</div>`).join("")}</div>`; };
   const html = `<div class="people" role="group" aria-label="Whose facts">${people.map(([id, n, k]) => `<button class="chip" data-owner="${esc(id)}" aria-pressed="${S.owner === id}">${id && id !== "-" ? glyph("role") : ""}${esc(n)}<span class="n">${k}</span></button>`).join("")}</div>
@@ -1762,7 +1816,12 @@ function renderReview(animate = true) {
     ${notes("assumptions", "Assumptions", "Things the map takes as given.")}
     ${done.length ? `<details class="signedlist" ${S.showDone ? "open" : ""}><summary>${icon("i-chev")}Confirmed<span class="n">${done.length}</span></summary><div class="rows">${done.map(c => { const v = d.elements[c.on].verified?.at(-1), u = d.elements[c.on].stale_after; return row(c, v ? `${esc(signerName(v.by))}, ${niceDate(v.at)}${u ? `. Ask again ${niceDate(u)}` : ""}` : "Taken as fact when it was written, not signed by anyone"); }).join("")}</div></details>` : ""}`;
   const r = $("review"), was = r.querySelector(".trip i")?.style.getPropertyValue("--to");
+  if (!animate && r.childElementCount && S.shown.review === html) return; // facts came back the same: let the card finish arriving
+  S.shown.review = html;
+  const below = () => [...r.querySelectorAll(".askcard ~ *")], topOf = () => below()[0]?.getBoundingClientRect().top, y0 = topOf();
   swap(r, html, false);
+  const slide = y0 - topOf(); // the lists under the card slide to their new place instead of jumping
+  if (animate && slide && !REDUCED) below().forEach(x => x.animate([{ transform: `translateY(${slide}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(0.16,1,0.3,1)" }));
   const ink = r.querySelector(".trip i");
   if (ink && was) { const to = ink.style.getPropertyValue("--to"); ink.style.setProperty("--to", was); void ink.offsetWidth; ink.style.setProperty("--to", to); }
   if (animate) r.querySelector(".askcard")?.classList.add("enter");
@@ -1775,13 +1834,14 @@ function askCard(c, total, signer) {
   const from = e.source ? `Heard in: ${esc(e.source)}` : "No source recorded";
   const small = i => S.readonly || solo ? "" : `<span class="one"><button class="btn icon small" data-ask="yes" data-i="${i}" title="Confirm only this" aria-label="Confirm only this statement">${icon("i-check", "#137738")}</button><button class="btn icon small" data-ask="wrong" data-i="${i}" title="This one isn't right" aria-label="This statement isn't right">${icon("i-close")}</button></span>`;
   const line = (f, i) => `<li><span>${prose(within(f.text, c.on))}</span>${small(i)}</li>`;
-  return `<section class="askcard" aria-live="polite"><div class="askmeta">${glyph(e.type, status(e), 16)}<span>${esc(from)}</span>${late ? `<span class="again">Confirmed before, due again</span>` : ""}${S.readonly ? "" : `<span class="of">${S.signed + 1} of ${total}</span>`}</div>
+  return `<section class="askcard" aria-live="polite" tabindex="-1"><div class="askmeta">${glyph(e.type, status(e), 16)}<span>${esc(from)}</span>${late ? `<span class="again">Confirmed before, due again</span>` : ""}${S.readonly ? "" : `<span class="of">${S.signed + 1} of ${total}</span>`}</div>
     <div class="lead1"><p>${prose(first.text)}</p>${small(0)}</div>
     ${rest.length ? `<ul class="says">${rest.map((f, i) => line(f, i + 1)).join("")}</ul>` : ""}
+    ${S.readonly ? "" : `<div class="askfoot">${signer}</div>`}
     <div class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path pathLength="1" d="M4 13l5.5 5.5L20 6.5"/></svg><span></span></div>
     ${S.readonly ? "" : S.note !== null ? `<div class="fix"><label class="f" for="fix">${unknown ? "What should people know about it?" : "What is right instead?"}</label><textarea class="f-input" id="fix" placeholder="In your own words"></textarea><div class="actions"><button class="btn primary" data-ask="send" disabled>Send correction</button><button class="btn ghost" data-ask="cancel">Cancel</button></div></div>`
-      : `<div class="actions">${unknown ? `<button class="btn primary big" data-ask="wrong">${icon("i-pencil")}Describe it</button>` : `<button class="btn primary big" data-ask="yes">${icon("i-check")}${solo ? "Yes, that’s right" : "Yes, all of this is right"}</button><button class="btn big" data-ask="wrong">Not right<kbd>N</kbd></button>`}<button class="btn big ghost" data-ask="skip">Skip<kbd>→</kbd></button></div>`}
-    ${S.readonly ? "" : `<div class="askfoot">${signer}</div>`}</section>`;
+      : `<div class="actions">${unknown ? `<button class="btn primary big" data-ask="wrong">${icon("i-pencil")}Describe it</button>` : `<button class="btn primary big" data-ask="yes">${icon("i-check")}${solo ? "Yes, that’s right" : "Yes, all of this is right"}<kbd>Y</kbd></button><button class="btn big" data-ask="wrong">Not right<kbd>N</kbd></button>`}<button class="btn big ghost" data-ask="skip">Skip<kbd>→</kbd></button></div>`}
+    </section>`;
 }
 function bindReview(now) {
   const r = $("review");
@@ -1809,7 +1869,7 @@ function bindReview(now) {
   if ($("fix")) {
     $("fix").oninput = () => r.querySelector('[data-ask="send"]').disabled = !$("fix").value.trim();
     if (S.noting) r.querySelector('.fix label').textContent = `“${plainText(now.ask[S.note].text)}” What is right instead?`;
-  } else if (!document.activeElement || document.activeElement === document.body) r.querySelector(".actions [data-ask]")?.focus({ preventScroll: true });
+  } else if (!document.activeElement || document.activeElement === document.body) r.querySelector(".askcard").focus({ preventScroll: true }); // the card, not the button: one stray Enter must not sign it
 }
 // The card leaves, then the change lands and the next card comes in.
 function leave(how, then, by = "") {
@@ -1835,6 +1895,7 @@ function confirmFacts(card, only) {
     }
     S.card = null;
     changed();
+    toast(`${esc(e.name)} confirmed`, UNDO, 5000);
   }, `Confirmed by ${signerName(S.signer)}, ${niceDate(today())}`);
 }
 function correct(card) {
@@ -1861,7 +1922,7 @@ function renderObjects(animate = true) {
   const block = (title, html) => html ? `<div class="block"><h3>${title}</h3>${html}</div>` : "";
   const refs = ids => ids.length ? `<div class="refs">${[...new Set(ids)].map(refChip).join("")}</div>` : "";
   const fields = Object.entries(o.fields || {});
-  swap($("objects"), `<div class="people" role="group" aria-label="Objects">${chips}</div>
+  const html = `<div class="people" role="group" aria-label="Objects">${chips}</div>
     <h2 class="big">${esc(o.name)}</h2>
     <p class="lead">${[(o.synonyms || []).length && `Also called ${esc(o.synonyms.join(", "))}.`, (o.avoid || []).length && `Don’t call it ${esc(o.avoid.join(", "))}.`, esc(o.description || "")].filter(Boolean).join(" ")}</p>
     ${o.body ? `<p class="lead">${esc(o.body)}</p>` : ""}
@@ -1871,7 +1932,10 @@ function renderObjects(animate = true) {
       <div>${block("Where it lives", lives.map(l => `<div class="refs">${refChip(l.to)}${l.ref ? `<span class="muted">${esc(l.ref)}</span>` : ""}</div>`).join(""))}
       ${block("Steps that create or change it", refs(by("writes")))}${block("Steps that look at it", refs(by("reads")))}${block("Rules", refs(rules.map(r => r.id)))}
       ${block("Pain points", (o.pain_points || []).length ? noteList(o.pain_points, "pain") : "")}</div>
-    </div>`, animate);
+    </div>`, sig = html + JSON.stringify(o) + S.facts.length;
+  if (!animate && $("life") && S.shown.objects === sig) return;
+  S.shown.objects = sig;
+  swap($("objects"), html, animate);
   drawLife(id, o, animate);
   const box = $("objects");
   box.querySelectorAll("[data-obj]").forEach(b => b.onclick = () => { S.object = b.dataset.obj; S.action = null; renderObjects(); });
@@ -1884,21 +1948,23 @@ function renderObjects(animate = true) {
 function drawLife(id, o, animate, rowH = 60) {
   const box = $("life"), states = o.states || [], actions = Object.entries(o.actions || {});
   if (!states.length) { box.innerHTML = `<div class="nolife">Nobody has said which states ${esc(o.name)} goes through.</div>`; return; }
+  if (box.clientWidth < 620) return drawLifeDown(box, states, actions);
   const at = s => states.indexOf(s), W = Math.max(124, Math.min(230, box.clientWidth / states.length)), x = i => W * (i + 0.5), Y = 74;
   const near = actions.filter(([, a]) => a.from?.length === 1 && at(a.to) === at(a.from[0]) + 1), far = actions.filter(a => !near.includes(a) && a[1].to);
   const loose = actions.filter(([, a]) => !a.to || !a.from?.length);
   const into = i => actions.some(([, a]) => at(a.to) === i);
   const by = a => (a.by || []).map(nameOf).join(" or ") || "nobody named";
   const label = (k, a, style) => `<button class="act" data-act="${esc(k)}" style="${style}"><b>${esc(a.name)}</b><span>${esc(by(a))}</span>${a.approval ? `<span>${esc(nameOf(a.approval))} approves</span>` : ""}</button>`;
-  const perGap = {}, labels = [], roads = [], paths = [];
+  const perGap = {}, labels = [], roads = [], paths = [], drawn = [];
   near.forEach(([k, a]) => { const i = at(a.from[0]), n = perGap[i] = (perGap[i] || 0) + 1; labels.push(label(k, a, `left:${x(i) + 14}px;top:${Y + 14 + (n - 1) * rowH}px;width:${W - 22}px`)); if (n === 1) roads.push(i); paths.push([k, `M${x(i)} ${Y}H${x(i + 1)}`]); });
   const rows = Math.max(0, ...Object.values(perGap)), top = Y + 18 + rows * rowH;
   const lanes = far.map(([k, a], n) => {
-    const y = top + 30 + n * Math.max(62, rowH), from = (a.from || []).map(at).filter(i => i >= 0), t = at(a.to), dx = (n % 4) * 5 - 5;
+    const y = top + 30 + n * Math.max(62, rowH), from = (a.from || []).map(at).filter(i => i >= 0), t = at(a.to), dx = far.length > 1 ? (n % 4) * 5 - 5 : 0;
     if (!from.length) from.push(t ? t - 1 : t);
     const xs = [...from, t].map(x), mid = W * Math.round((Math.min(...xs) + Math.max(...xs)) / 2 / W); // between two stations, clear of the lines that drop from them
     labels.push(label(k, a, `left:${mid - W / 2 + 14}px;top:${y - 19}px;width:${W - 22}px`));
     from.forEach(i => paths.push([k, `M${x(i) + dx} ${Y}V${y}H${x(t) + dx}V${Y + 13}`]));
+    drawn.push([k, `${from.map(i => `M${x(i) + dx} ${Y}V${y}`).join("")}M${Math.min(...xs) + dx} ${y}H${Math.max(...xs) + dx}M${x(t) + dx} ${y}V${Y + 13}`]);
     return y;
   });
   const H = (lanes.at(-1) ?? top - 20) + 40;
@@ -1909,7 +1975,7 @@ function drawLife(id, o, animate, rowH = 60) {
   box.innerHTML = `<div class="life ${animate ? "enter" : ""}" style="width:${W * states.length}px;height:${H}px">
     <svg width="${W * states.length}" height="${H}" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 8 4 0 8Z"/></marker></defs>
       ${gaps.map(i => road(i, "gap")).join("")}${roads.map(i => road(i, "casing") + road(i, "road")).join("")}
-      ${paths.filter(([k]) => far.some(([f]) => f === k)).map(([k, p]) => `<path class="lane" data-lane="${esc(k)}" d="${p}" marker-end="url(#tip)"/>`).join("")}
+      ${drawn.map(([k, p]) => `<path class="lane" data-lane="${esc(k)}" d="${p}" marker-end="url(#tip)"/>`).join("")}
       ${states.map((_, i) => `<circle class="station ${i && !into(i) ? "ask" : ""}" style="--i:${i}" cx="${x(i)}" cy="${Y}" r="9"/>`).join("")}
       ${paths.map(([k, p]) => `<circle class="runner" data-run="${esc(k)}" r="6" style="offset-path:path('${p}')"/>`).join("")}</svg>
     ${states.map((s, i) => `<div class="statename" style="left:${W * i}px;width:${W}px;--i:${i}"><b>${esc(s.replace(/-/g, " "))}</b></div>`).join("")}${asks.map(([a, b]) => `<div class="statename why" style="left:${W * a}px;width:${W * (b - a + 1)}px;--i:${b}"><span>Nobody said how it gets ${b > a ? "to these" : "here"}</span></div>`).join("")}${labels.join("")}</div>
@@ -1918,14 +1984,26 @@ function drawLife(id, o, animate, rowH = 60) {
   if (tallest > rowH) return drawLife(id, o, animate, tallest);
   box.querySelectorAll("[data-act]").forEach(b => b.onclick = () => showAction(b.dataset.act));
 }
+// On a narrow page the road runs down it: each state, then what can happen from there.
+function drawLifeDown(box, states, actions) {
+  const at = s => states.indexOf(s), into = i => actions.some(([, a]) => at(a.to) === i), say = s => esc(s.replace(/-/g, " "));
+  const first = a => Math.min(...(a.from || []).map(at).filter(i => i >= 0));
+  box.innerHTML = `<ol class="down">${states.map((s, i) => {
+    const here = actions.filter(([, a]) => first(a) === i), on = here.some(([, a]) => at(a.to) === i + 1);
+    return `<li class="${i && !into(i) ? "ask" : ""} ${on ? "on" : ""}"><b>${say(s)}</b>${i && !into(i) ? `<span class="q">Nobody said how it gets here</span>` : ""}
+      ${here.map(([k, a]) => { const rest = a.from.filter(f => at(f) !== i); return `<button class="act" data-act="${esc(k)}"><b>${esc(a.name)}</b><span>${esc((a.by || []).map(nameOf).join(" or ") || "nobody named")}${a.approval ? `, ${esc(nameOf(a.approval))} approves` : ""}</span>${at(a.to) === i + 1 ? "" : `<span>Goes to ${say(a.to || "no named state")}${rest.length ? `, also from ${rest.map(say).join(", ")}` : ""}</span>`}</button>`; }).join("")}</li>`; }).join("")}</ol>`;
+  const y = [...box.querySelectorAll("li")].map(l => l.offsetTop + 11);
+  box.querySelector("ol").insertAdjacentHTML("beforeend", actions.filter(([, a]) => at(a.to) >= 0 && first(a) < Infinity).map(([k, a]) => `<i class="runner" data-run="${esc(k)}" style="offset-path:path('M11 ${y[first(a)]}V${y[at(a.to)]}')"></i>`).join(""));
+  box.querySelectorAll("[data-act]").forEach(b => b.onclick = () => showAction(b.dataset.act));
+}
 // Send a marker along the way an action moves the object, and say the action in a sentence.
 function showAction(k, run = true) {
   S.action = k;
   const life = $("life");
   life.querySelectorAll("[data-act]").forEach(b => b.setAttribute("aria-pressed", b.dataset.act === k));
   life.querySelectorAll("[data-lane]").forEach(p => p.classList.toggle("on", p.dataset.lane === k));
-  if (run) life.querySelectorAll(`[data-run="${CSS.escape(k)}"]`).forEach(c => c.animate(REDUCED ? [{ opacity: 0 }, { opacity: 1, offsetDistance: "100%" }, { opacity: 0, offsetDistance: "100%" }]
-    : [{ offsetDistance: "0%", opacity: 1 }, { offsetDistance: "100%", opacity: 1, offset: 0.85 }, { offsetDistance: "100%", opacity: 0 }], { duration: 1000, easing: "cubic-bezier(0.65,0,0.35,1)" }));
+  if (run) life.querySelectorAll(`[data-run="${CSS.escape(k)}"]`).forEach(c => c.animate(REDUCED ? [{ opacity: 0, offsetDistance: "100%" }, { opacity: 1, offsetDistance: "100%" }, { opacity: 0, offsetDistance: "100%" }]
+    : [{ offsetDistance: "0%", opacity: 1 }, { offsetDistance: "100%", opacity: 1, offset: 0.8 }, { offsetDistance: "100%", opacity: 0 }], { duration: 600, easing: "cubic-bezier(0.16,1,0.3,1)" }));
   const f = S.facts.find(f => f.on === S.object && f.kind === "actions" && f.ref === k);
   if (!f) return;
   swap($("act"), `<div class="acttext">${statusBadge(factStatus(f))}<p>${prose(within(f.text, S.object))}</p></div>`, run);
@@ -2009,13 +2087,13 @@ function moveInk(container, active, ink) {
   ink.style.transform = `translateX(${a.left - c.left}px)`;
 }
 function setTab(tab) {
-  S.tab = tab;
+  S.tab = document.body.dataset.tab = tab;
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === tab));
   moveInk(document.querySelector(".tabs"), document.querySelector(`.tab[data-tab="${tab}"]`), $("tabInk"));
   document.querySelectorAll(".view").forEach(v => (v.hidden = v.inert = v.id !== tab + "View"));
   $("key").style.setProperty("--key-h", $("key").offsetHeight + "px");
   $("key").classList.toggle("away", tab !== "map");
-  if (matchMedia("(max-width: 900px)").matches && (tab === "map") === document.body.classList.contains("panel-off")) setPanel(tab === "map"); // a phone has no room for both
+  if (PHONE() && !document.body.classList.contains("panel-off")) setPanel(false); // no room for both
   if (tab === "map") requestAnimationFrame(() => cy.resize());
   else if (S.doc) ({ review: renderReview, read: renderRead, objects: renderObjects, changes: renderChanges })[tab]();
 }
@@ -2185,7 +2263,7 @@ async function load(live = false) {
     S.multi = processes.length > 1; S.view = S.stage = null; S.skipped = []; S.signed = 0;
     // Positions saved by an older layout are ignored, so old maps get the new arrangement.
     S.pos = data.layout._layout === LAYOUT ? Object.fromEntries(Object.entries(data.layout).filter(([k]) => k[0] !== "_")) : {};
-    S.orient = data.layout._layout === LAYOUT && data.layout._orient === "TB" ? "TB" : "LR";
+    S.orient = data.layout._layout === LAYOUT && data.layout._orient ? data.layout._orient : PHONE() ? "TB" : "LR";
     setOrientButton();
     // Several processes, or a big one, open on the main flow: the process names and the key bring in the rest.
     const steps = S.multi || drawn(els).length > 40;
@@ -2263,23 +2341,24 @@ function keepPos() {
 function placeSaved(animate = false) {
   const nodes = stage().not(":parent");
   if (!nodes.length || !nodes.every(n => S.pos[posKey(n.id())])) return false;
-  cy.nodes().toggleClass("tb", TB()); cy.edges().data("fp", null);
-  if (animate && MOVE) cy.edges().addClass("moving");
-  const lay = nodes.layout({ name: "preset", positions: n => ({ ...S.pos[posKey(n.id())] }), animate: animate && MOVE > 0, animationDuration: MOVE, animationEasing: "ease-out-quart", fit: false });
-  lay.one("layoutstop", () => { drawBands(); routeEdges(); cy.edges().removeClass("moving"); fitReadable(animate); });
-  lay.run();
+  dress(); cy.edges().data("fp", null);
+  const to = n => ({ ...S.pos[posKey(n.id())] });
+  drawBands(n => toUV(isSpine(n) || S.pos[posKey(n.id())] ? to(n) : n.position()), animate && MOVE > 0);
+  arrive(nodes, to, animate);
   return true;
 }
 function setView(id) {
   if ((id || null) === S.view) return;
-  keepPos(); if (selected().length) select(null);
+  cy.nodes().stop(true, true); keepPos(); if (selected().length) select(null);
   S.view = id || null; S.focus = null; S.hiddenTypes.clear();
+  if (MOVE) cy.edges().addClass("moving"); // new lines wait until their ends arrive
   if (!id) { S.stage = null; hideSupport(); }
   else {
     const steps = cy.getElementById(id).descendants();
     S.stage = new Set(cy.getElementById(id).union(steps).union(steps.neighborhood("node").filter(n => !isSpine(n))).map(n => n.id()));
   }
   afterKey();
+  if (REDUCED) [$("graph"), $("plane")].forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 })); // the new view fades in; nothing travels
   if (!placeSaved(true)) runLayout(true);
 }
 function focusOn(id) {
@@ -2314,8 +2393,8 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && popClose) { closePop(); return; }
   if (typing) return;
   if (S.tab === "review" && !S.busy && !e.metaKey && !e.ctrlKey) {
-    const b = { n: "wrong", ArrowRight: "skip" }[e.key];
-    if (b && document.querySelector(`#review [data-ask="${b}"]`)) { e.preventDefault(); return document.querySelector(`#review [data-ask="${b}"]`).click(); }
+    const b = { y: "yes", n: "wrong", ArrowRight: "skip" }[e.key];
+    if (b && document.querySelector(`#review .actions [data-ask="${b}"]`)) { e.preventDefault(); return document.querySelector(`#review .actions [data-ask="${b}"]`).click(); }
   }
   if (e.key === "/") { e.preventDefault(); $("search").focus(); }
   else if (e.key === "]") setPanel(document.body.classList.contains("panel-off"));
@@ -2327,7 +2406,7 @@ window.onbeforeunload = () => S.dirty || undefined;
 window.onresize = () => { cy.resize(); if (S.tab === "objects") renderObjects(false); moveInk(document.querySelector(".tabs"), document.querySelector(".tab[aria-selected=true]"), $("tabInk")); };
 
 initGraph();
-try { if (localStorage.getItem("ontokit.panel") === "closed") { document.body.style.transition = "none"; setPanel(false); requestAnimationFrame(() => (document.body.style.transition = "")); } } catch {}
+try { if (PHONE() || localStorage.getItem("ontokit.panel") === "closed") { document.body.style.transition = "none"; setPanel(false); requestAnimationFrame(() => (document.body.style.transition = "")); } } catch {}
 setTab("map"); setMode("view");
 load().then(() => { // ontokit review opens #review, or #review=role
   const [tab, id] = decodeURIComponent(location.hash.slice(1)).split("=");

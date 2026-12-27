@@ -125,9 +125,9 @@ def role_changes(cur, fut):
     def lines(doc, id, role):
         e = doc["elements"][id]
         out = [e[k] for k in ("quote", "description", "body") if e.get(k)]
-        out += [f"{k.replace('_', ' ').capitalize()}: {value(v)}." for k, v in (e.get("properties") or {}).items()]
+        out += [about_link(l) for l in doc["links"] if home(l) == id and not (l["type"] == "performs" and l["from"] == role)]
         out += [f"Pain point: {p}" for p in e.get("pain_points", [])]
-        return out + [about_link(l) for l in doc["links"] if home(l) == id and not (l["type"] == "performs" and l["from"] == role)]
+        return out + [f"{k.replace('_', ' ').capitalize()}: {value(v)}." for k, v in (e.get("properties") or {}).items()]
 
     def mine(doc, id, role):
         """What an object lets a role do, or asks of it."""
@@ -149,7 +149,7 @@ def role_changes(cur, fut):
                 continue
             now = id if id in fut["elements"] else replaced.get(id)
             who = performers(fut, now) if now else []
-            after = [f"{join(map(ref, who))} does this now" + (f", as {ref(now)}." if now != id else ".")] if who else ["This step goes away."]
+            after = [f"{join(map(ref, who))} will do this" + (f", as {ref(now)}." if now != id else ".")] if who else ["This step goes away."]
             rows.append({"kind": "gone", "on": id, "before": lines(cur, id, role), "after": after})
         for id in b:
             if id not in a:

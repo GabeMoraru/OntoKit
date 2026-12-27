@@ -274,12 +274,14 @@
   .plainlink:hover { background: #f8ca6566; text-decoration-color: var(--casing); }
   blockquote { margin: 10px 0; font-size: 15px; line-height: 1.5; }
   .signed { display: flex; align-items: center; gap: 6px; }
-  .views { left: 12px; top: 12px; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none; gap: 0; }
+  /* Above the filters, so it stays under the pointer when a view brings a second row of them. */
+  .views { position: relative; display: flex; flex: 1 0 100%; min-width: 0; margin: -2px 0 2px -4px; overflow-x: auto; scrollbar-width: none; }
+  .keys { display: contents; }
   .views[hidden] { display: none; }
   .views button { position: relative; height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color var(--med) var(--ease); }
   .views button:hover { color: var(--ink); }
   .views button[aria-pressed="true"] { color: var(--on-sheet); }
-  .views .pill { position: absolute; left: 0; top: 4px; height: 28px; border-radius: 7px; background: var(--sheet); transition: transform var(--slow) var(--ease), width var(--slow) var(--ease); }
+  .views .pill { position: absolute; left: 0; top: 0; height: 28px; border-radius: 7px; background: var(--sheet); transition: transform var(--slow) var(--ease), width var(--slow) var(--ease); }
   .review-inner.wide { max-width: 1240px; }
   .people { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
   .people .chip { height: 32px; border-style: solid; }
@@ -343,6 +345,7 @@
   /* Objects: a lifecycle is a road with a station for each state */
   #life { overflow-x: auto; margin: 14px 0 0; padding-bottom: 6px; }
   .life { position: relative; }
+  #act:not(:empty) { min-height: 60px; } /* two lines, so picking an action moves nothing below it */
   .life svg { position: absolute; inset: 0; overflow: visible; }
   .life .casing { stroke: var(--casing); stroke-width: 9; fill: none; }
   .life .road { stroke: var(--road); stroke-width: 6.4; fill: none; }
@@ -405,7 +408,9 @@
 
   @media (max-width: 900px) {
     body { grid-template: auto auto 1fr 42vh / minmax(0, 1fr); }
-    .key { flex-wrap: nowrap; }
+    .views { flex-basis: 100%; max-width: 100%; }
+    .keys { display: flex; gap: 6px; flex: 1 0 100%; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .keys > * { flex: none; }
     aside { grid-row: 4; grid-column: 1; border-left: 0; border-top: 1px solid var(--rule); }
     body.panel-off { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr 0px; }
     .band { grid-column: 1; gap: 8px; }
@@ -490,13 +495,12 @@
   <div class="save"><span class="dirty" id="dirty">Unsaved</span><button class="btn primary" id="save" disabled title="Save (Cmd+S)"><svg class="i"><use href="#i-save"/></svg>Save</button></div>
   <button class="btn icon panel-toggle" id="panel" aria-controls="side" aria-expanded="true" aria-label="Hide the side panel" title="Hide the side panel (])"><svg class="i"><use href="#i-panel"/></svg></button>
 </header>
-<div class="key" id="key"></div>
+<div class="key" id="key"><div class="views" id="views" role="group" aria-label="Processes" hidden></div><div class="keys" id="keys"></div></div>
 <main>
   <section class="view" id="mapView">
     <div id="bands" aria-hidden="true"><div class="plane" id="plane"></div></div>
     <div id="graph" aria-label="Process map"></div>
     <div class="empty-map" id="empty" hidden><div><b>This map is empty.</b><br>Switch to Edit and add the first step, or ask your AI agent to map a document.</div></div>
-    <div class="float views" id="views" role="group" aria-label="Processes" hidden></div>
     <div class="hint" id="hint"></div>
     <div class="float tools" id="tools" hidden>
       <button class="btn ghost small" id="add"><svg class="i"><use href="#i-plus"/></svg>Add</button>
@@ -1198,11 +1202,11 @@ function fitReadable(animate, eles = cy.elements().not(".off, .leaving"), center
   if (!center) S.bands.filter(r => bandShown(r.type)).forEach(r => { const a = toXY(r.u1, r.v1), b = toXY(r.u2, r.v2);
     bb.x1 = Math.min(bb.x1, a.x); bb.y1 = Math.min(bb.y1, a.y); bb.x2 = Math.max(bb.x2, b.x); bb.y2 = Math.max(bb.y2, b.y); });
   bb.w = bb.x2 - bb.x1; bb.h = bb.y2 - bb.y1;
-  const head = S.multi ? 40 : 0, room = cy.height() - head, fitZoom = Math.min((cy.width() - 2 * pad) / bb.w, (room - 2 * pad) / bb.h);
+  const room = cy.height(), fitZoom = Math.min((cy.width() - 2 * pad) / bb.w, (room - 2 * pad) / bb.h);
   const zoom = Math.min(fitZoom < WHOLE ? Math.max(fitZoom, floor) : fitZoom, 1.2);
   const tooWide = bb.w * zoom > cy.width() - 2 * pad, tooTall = bb.h * zoom > room - 2 * pad;
   const pan = { x: !tooWide ? (cy.width() - bb.w * zoom) / 2 - bb.x1 * zoom : center ? cy.width() / 2 - center.x * zoom : pad - bb.x1 * zoom,
-                y: !tooTall ? head + (room - bb.h * zoom) / 2 - bb.y1 * zoom : center ? cy.height() / 2 - center.y * zoom : head + pad - bb.y1 * zoom };
+                y: !tooTall ? (room - bb.h * zoom) / 2 - bb.y1 * zoom : center ? cy.height() / 2 - center.y * zoom : pad - bb.y1 * zoom };
   if (animate && MOVE) cy.animate({ zoom, pan }, { duration: MOVE, easing: "ease-out-quart" }); else cy.viewport({ zoom, pan });
 }
 
@@ -1607,7 +1611,7 @@ function renderKey() {
       return !n ? "" : `<button class="chip note" style="--tone:${color}" data-mark="${k}" aria-pressed="${S.marks.has(k)}" title="${k === "chg" ? `Highlight what this state adds or changes since ${esc(S.changes.file)}` : `Highlight elements with ${label.toLowerCase()}`}">${icon(ic)}${label}<span class="n">${n}</span></button>`;
     }).join("")}</div>
     <button class="btn ghost small reset ${S.hiddenTypes.size || S.hiddenStatus.size || S.marks.size || S.focus ? "on" : ""}" id="resetKey">${icon("i-reload")}Show all</button>`;
-  const key = $("key"), sig = html.replace(/aria-pressed="\w+"|<span class="n">\d+<\/span>|reset on|reset /g, "");
+  const key = $("keys"), sig = html.replace(/aria-pressed="\w+"|<span class="n">\d+<\/span>|reset on|reset /g, "");
   if (key.dataset.sig === sig) {
     // Same chips: update in place so their state changes animate.
     const tmp = document.createElement("div");
@@ -1675,7 +1679,7 @@ function signedLine(x) {
 function prose(text, links = true) {
   return esc(text).replace(/\[\[(.+?)\]\]/g, (_, id) => {
     const e = S.doc.elements[id], q = !e || e.type === "step" ? ["“", "”"] : ["", ""];
-    return e && links ? `${q[0]}<button class="plainlink" data-go="${id}">${esc(e.name)}</button>${q[1]}` : `${q[0]}<b>${esc(nameOf(id))}</b>${q[1]}`;
+    return e && links ? `<button class="plainlink" data-go="${id}">${q[0]}${esc(e.name)}${q[1]}</button>` : `${q[0]}<b>${esc(nameOf(id))}</b>${q[1]}`;
   });
 }
 // Under its own heading, a concept is "it": repeating the name in every line hides what differs.
@@ -1861,7 +1865,7 @@ function renderObjects(animate = true) {
     <h2 class="big">${esc(o.name)}</h2>
     <p class="lead">${[(o.synonyms || []).length && `Also called ${esc(o.synonyms.join(", "))}.`, (o.avoid || []).length && `Don’t call it ${esc(o.avoid.join(", "))}.`, esc(o.description || "")].filter(Boolean).join(" ")}</p>
     ${o.body ? `<p class="lead">${esc(o.body)}</p>` : ""}
-    <div id="life"></div><div id="act"></div>
+    <div id="life"></div><div id="act">${Object.keys(o.actions || {}).length ? `<p class="muted">Pick an action to see who can do it, and when.</p>` : ""}</div>
     <div class="blocks">
       ${block("What it holds", fields.length ? `<table class="props">${fields.map(([k, f]) => `<tr><td>${esc(k.replace(/_/g, " "))}${f.key ? ` <span class="muted">(identifies it)</span>` : ""}</td><td>${f.object ? refChip(f.object) : esc(f.type || "")}${f.owner ? ` <span class="muted">set by</span> ${refChip(f.owner)}` : ""}${f.description ? `<div class="muted">${esc(f.description)}</div>` : ""}</td></tr>`).join("")}</table>` : "")}
       <div>${block("Where it lives", lives.map(l => `<div class="refs">${refChip(l.to)}${l.ref ? `<span class="muted">${esc(l.ref)}</span>` : ""}</div>`).join(""))}
@@ -2011,6 +2015,7 @@ function setTab(tab) {
   document.querySelectorAll(".view").forEach(v => (v.hidden = v.inert = v.id !== tab + "View"));
   $("key").style.setProperty("--key-h", $("key").offsetHeight + "px");
   $("key").classList.toggle("away", tab !== "map");
+  if (matchMedia("(max-width: 900px)").matches && (tab === "map") === document.body.classList.contains("panel-off")) setPanel(tab === "map"); // a phone has no room for both
   if (tab === "map") requestAnimationFrame(() => cy.resize());
   else if (S.doc) ({ review: renderReview, read: renderRead, objects: renderObjects, changes: renderChanges })[tab]();
 }
@@ -2032,7 +2037,7 @@ function toast(html, actions = [], ms = 2600) {
   t.innerHTML = `<span>${html}</span>` + actions.map((a, i) => `<button class="btn small ${a.primary ? "primary" : ""}" data-i="${i}">${esc(a.label)}</button>`).join("");
   const close = () => { t.classList.add("out"); setTimeout(() => t.remove(), 220); };
   t.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { close(); actions[b.dataset.i].run(); });
-  $("toasts").append(t);
+  $("toasts").replaceChildren(t); // one at a time; older edits stay undoable from the bar
   if (ms) setTimeout(close, ms);
   return close;
 }
@@ -2267,7 +2272,7 @@ function placeSaved(animate = false) {
 }
 function setView(id) {
   if ((id || null) === S.view) return;
-  keepPos(); select(null);
+  keepPos(); if (selected().length) select(null);
   S.view = id || null; S.focus = null; S.hiddenTypes.clear();
   if (!id) { S.stage = null; hideSupport(); }
   else {

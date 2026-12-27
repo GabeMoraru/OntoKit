@@ -88,7 +88,35 @@ ontokit context inbound-supply purchase-order     # one concept in full, its rul
 ontokit context inbound-supply flag-late-po --future exception-agent
 ```
 
-`context` prints a small, complete slice: the concept's fields, states and actions, the rules that apply with their quoted text, the metrics, the open questions and the concepts one link away. Agents name code after the bundle's objects, enforce its actions and rules, and ask where it is assumed or unknown instead of guessing.
+`context` prints a small, complete slice: the concept's fields, states and actions, the rules that apply with their quoted text, the metrics, the open questions and the concepts one link away. Agents name code after the bundle's objects, enforce its actions and rules, and ask where it is assumed or unknown instead of guessing. For an agent without the skills, put this in the repository's `AGENTS.md` or `CLAUDE.md`:
+
+```markdown
+Before you design or name anything in the business's domain, run `ontokit search <bundle> <words>` and `ontokit context <bundle> <ids>`.
+Use the bundle's words, enforce its actions and rules, and ask about anything assumed, unknown or listed as an open question.
+When the code and the bundle disagree, say so and propose a change to the bundle.
+```
+
+More for developers:
+
+```sh
+ontokit impact inbound-supply three-way-match     # what depends on a rule, object or system, why, and who to tell
+ontokit spec inbound-supply exception-agent       # a build spec for a future: questions to ask first, acceptance cases, rules, tool definitions
+ontokit types inbound-supply > types.schema.json  # JSON Schema for each object, with its states and allowed transitions
+ontokit eval inbound-supply                       # ask an agent the questions in evals/ with and without the bundle, and compare
+```
+
+`eval` runs `claude -p` unless you give another command with `--agent`, four times per question, so it uses your agent's own plan or key. The command reads a prompt on stdin and prints its answer.
+
+### MCP server
+
+`ontokit mcp` serves the bundles under a folder to any MCP client, on your machine, over stdio. It needs one extra package:
+
+```sh
+uv tool install --force "ontokit[mcp] @ git+https://github.com/GabeMoraru/ontokit"
+claude mcp add ontokit -- ontokit mcp path/to/repository
+```
+
+Its tools are `search`, `get`, `context`, `impact` and `propose`. With `propose`, an agent drafts a fact it learned or a question the bundle leaves open. The draft is a commit on the git branch `ontokit/proposals`, always marked assumed and with its source, and your files don't change. Review the branch like any other, merge what's right, and confirm it with `ontokit-review`.
 
 ## Command line
 

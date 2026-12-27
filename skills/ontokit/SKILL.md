@@ -59,10 +59,13 @@ When the person wants the bundle as a document to read, run `ontokit read <bundl
 When a bundle covers the area you're coding in, read it before you design or name anything:
 
 - `ontokit search <bundle> <words>` finds the concepts a task is about, and `ontokit context <bundle> <id or words>` prints them in full with their rules, metrics, open questions and neighbours. Read that rather than the whole bundle.
+- Before you change how the code treats an object, rule or system, `ontokit impact <bundle> <id>` lists what depends on it and why.
+- To build a future, start from `ontokit spec <bundle> <future>`: ask its questions first, then turn its cases into tests. `ontokit types <bundle>` gives the objects as JSON Schema.
 - Name code after the bundle's objects, fields and states, and never use an object's `avoid` words for it.
 - Treat each object action as a requirement: who may do it, the states it moves between, the approval it needs and the rules it must enforce. Rules quote their policy; implement the quote, and cite the rule's id in a code comment or test name.
 - A step's performer, what it reads and writes, and its `next` links say what the code must do and in what order. A future under `futures/` describes the change you may be building: `ontokit context <bundle> <id> --future <name>`.
-- Where the bundle is assumed, unknown or has an open question about what you need, say so and ask, rather than guessing. When the code teaches you a fact the bundle lacks, such as the table an object is stored in, propose adding it through the write loop.
+- Where the bundle is assumed, unknown or has an open question about what you need, say so and ask, rather than guessing. When the code teaches you a fact the bundle lacks, such as the table an object is stored in, propose adding it through the write loop, or with the OntoKit MCP server's `propose` tool if it's connected, which drafts it on the git branch `ontokit/proposals` for a person to merge. Tell the person what you proposed.
+- When the person asks whether the bundle helps, write questions with verified answers in `evals/` (see SCHEMA.md) from facts they confirmed, and give them `ontokit eval <bundle>` to run: it calls their agent several times per question.
 
 ## After a git merge
 

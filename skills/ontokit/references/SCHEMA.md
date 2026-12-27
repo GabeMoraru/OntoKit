@@ -18,6 +18,7 @@ inbound-supply/
   locations/main-dc.md
   assets/handheld-scanner.md
   futures/exception-agent/   a future state: only what it changes
+  evals/questions.yaml       questions with verified answers, for `ontokit eval`
   .layout.yaml               diagram positions, written by the viewer
 ```
 
@@ -191,6 +192,17 @@ Compare by id:
 - An id in both with different fields was changed. `status`, `verified` and `stale_after` don't count, so a future can keep the status of what it doesn't change.
 - Links are compared by from, to, type and label.
 - `assumptions` and `open_questions` are each reported as changed when their lists differ.
+
+## Evals
+
+`evals/` holds any number of `.yaml` files, each a list of questions with verified answers. They measure whether the bundle makes an agent more accurate, and aren't part of the map.
+
+```yaml
+- question: A purchase order for $30,000 is in draft. Who approves it?
+  answer: The procurement lead, because it is over $25,000.
+```
+
+Write questions that someone new would get wrong by guessing: a word that means something else here, a limit, who may do something, or something nobody knows yet. Put in the answer only what the question asks for. `ontokit eval` runs an agent on each question with and without the bundle.
 
 ## Validating
 

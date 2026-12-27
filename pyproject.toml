@@ -19,7 +19,8 @@ dependencies = ["jsonschema>=3.2", "ruamel.yaml>=0.18"]
 Homepage = "https://github.com/GabeMoraru/ontokit"
 
 [project.optional-dependencies]
-test = ["pytest"]
+mcp = ["mcp>=2,<3"]
+test = ["pytest", "mcp>=2,<3"]
 
 [project.scripts]
 ontokit = "ontokit.cli:main"

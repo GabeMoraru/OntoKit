@@ -11,7 +11,7 @@ Software and AI projects get built on top of existing processes, systems and rec
 Four layers. Each one only depends on the layers above it, and anyone can replace the tools with their own.
 
 1. **Format.** A bundle: a folder of Markdown files with YAML front matter, one per concept, that an LLM can write from a conversation, people can review in a pull request, and agents can read a file at a time. See [SCHEMA.md](SCHEMA.md) and [schema.json](schema.json).
-2. **CLI.** A small Python package, `ontokit`: `validate`, `diff`, `read`, `view` and `review` for people, `search` and `context` for agents, and `migrate` from version 1.
+2. **CLI.** A small Python package, `ontokit`: `validate`, `diff`, `read`, `view` and `review` for people, `search`, `context` and `impact` for agents, `spec`, `types` and `eval` for developers, `mcp` to serve a bundle to agents over MCP, and `migrate` from version 1.
 3. **Skills and plugin.** Agent skills that build and maintain bundles with a person and tell coding agents how to use them, packaged as a Claude Code plugin. The skills use the open [Agent Skills](https://agentskills.io) format, so other agents can use them too.
 4. **Viewer.** `ontokit view` serves a local page that draws the bundle as a process map, asks each role to sign off its facts, and saves edits back to the files. Nothing is hosted.
 
@@ -32,7 +32,7 @@ scripts/check_onto.py     the hook's script: validates the bundle around a chang
 SCHEMA.md, schema.json    the format: its guide and its JSON Schema
 examples/inbound-supply/  a fictional distributor's inbound supply, with one future
 docs/                     the README's screenshot
-src/ontokit/              core.py (load, check, compare), read.py (read-out, search, context), facts.py (facts as sentences, changes per role), migrate.py, cli.py, viewer/
+src/ontokit/              core.py (load, check, compare), read.py (read-out, search, context), facts.py (facts as sentences, changes per role), migrate.py, impact.py, propose.py, mcp.py, spec.py (specs and types), evals.py, cli.py, viewer/
 tests/                    pytest suite, and the example's read-out that a test compares against
 ```
 
@@ -67,7 +67,13 @@ tests/                    pytest suite, and the example's read-out that a test c
 | Automation | Systems (including `kind: ai-agent`) can `perform` steps | Future states need non-human performers. |
 | Futures | `futures/<name>/` holds an `index.md` (`future:`, `removes`, notes) and whole copies of only the concept files that change, overlaid by id on the current files when loaded. A future's notes add to the bundle's, and the bundle's notes about what it removes are dropped. | A future can't go stale: it always applies to today's files, so no hash is needed. Its folder shows exactly what changes, and a bundle can have several alternative futures. |
 | Scope and size | One bundle per business area. Concept files stay small; a bundle typically holds 40 to 120 concepts and steps. | `search` and `context` let an agent read the part it needs, so a bundle can be larger than a version 1 file, while each edit stays one small file. |
-| Agent commands | `ontokit search <bundle> <words>` ranks concepts and steps by whole-word matches on id, name, synonyms and text. `ontokit context <bundle> <ids or words>` prints each concept in full with the rules and metrics that apply to it, its open questions, and a list of what is within `--depth` links. Both work on a future with `--future`. | An agent needs a small, complete slice of the business before it builds, not the whole map. Plain text from the CLI works with every agent; an MCP server is deferred. |
+| Agent commands | `ontokit search <bundle> <words>` ranks concepts and steps by whole-word matches on id, name, synonyms and text. `ontokit context <bundle> <ids or words>` prints each concept in full with the rules and metrics that apply to it, its open questions, and a list of what is within `--depth` links. Both work on a future with `--future`. | An agent needs a small, complete slice of the business before it builds, not the whole map. Plain text from the CLI works with every agent. |
+| Impact | `ontokit impact <bundle> <ids or words>` follows dependencies in one direction: what reads, writes, follows, is stored in, is governed by or refers to the thing, two steps out by default, with the reason for each and the roles to tell. | Before changing a rule or an object, an agent needs what the change could break, not everything nearby. |
+| MCP server | `ontokit mcp [folder]` serves the bundles under a folder over stdio with five tools: `search`, `get`, `context`, `impact` and `propose`. It uses the official Python SDK, installed only with the `mcp` extra. | It reaches agents that have no shell. The SDK keeps up with the protocol, which changed its handshake in 2026, and people who only use the CLI don't install its dependencies. |
+| Proposals | `propose` merges an agent's change into the concept's file and commits it to the git branch `ontokit/proposals`, in a temporary checkout, so the working files don't change. Everything it adds or changes is `assumed` with its `source`, whatever the agent asks for, and a proposal that would make the bundle invalid is refused. It can also add an open question. It never deletes. | An agent learns facts while it codes, and a person decides what is true. Merging the branch accepts the draft into the bundle, and `ontokit-review` confirms it. |
+| Build specs | `ontokit spec <bundle> <future>` prints what changes, what to ask first, the assumptions, the systems and objects it connects to, Given/when/then cases for each changed step and for each action on the objects it writes, the rules quoted with their sources, and those actions as MCP tool definitions. Fixed templates, no LLM. | The spec is as sure as the bundle and no surer: what isn't confirmed is a question at the top. It is Markdown, so it works as input to any coding agent or spec tool. |
+| Types | `ontokit types <bundle>` prints JSON Schema (draft 7) with a definition per object. A field that refers to another object holds its key, `state` lists the states, and `x-actions` holds the allowed transitions. | Every language has a generator from JSON Schema, so OntoKit needs none of its own. |
+| Evals | `evals/*.yaml` holds questions with verified answers. `ontokit eval <bundle>` runs any agent command (`claude -p` by default) on each question in an empty folder and in one with the bundle, without its answers, then has the same command grade both. | It shows whether a bundle earns its keep. An LLM grades because answers are sentences; the agent the person already has does it, so there's no key to set up. |
 | Settings | Two plugin `userConfig` options: `ingest_mode`, `propose` (default) or `apply`, and `review_facts`, `off` (default) or `on`. A single run can override either, and agents without `userConfig` use the defaults. | `userConfig` is Claude Code's built-in way to ask for and store plugin settings. |
 | Commands | Skills only, no `commands/` folder | Claude Code has merged commands into skills. |
 | Other agents | Three manifests over one `skills/` folder: `.claude-plugin/` for Claude Code, a root `plugin.json` in the [Agent Plugins](https://agent-plugins.org) format for Codex, GitHub Copilot, VS Code, Kiro and Cursor (now Grok Build), and `gemini-extension.json` for Gemini CLI. Copilot CLI and Codex install through `.claude-plugin/marketplace.json`. Any other agent installs the skills with `npx skills add`. The validation hook is Claude Code only, so it is written inside `.claude-plugin/plugin.json`; elsewhere the write loop runs `ontokit validate`. A test keeps the manifest versions equal to the package version. | Each agent installs from the same repo with its own command, and the skills stay in one place. Hooks have no portable format. |
@@ -87,7 +93,7 @@ tests/                    pytest suite, and the example's read-out that a test c
 
 ## Status
 
-2.0 replaces the single-file format with bundles, adds objects with fields, states and actions, rules and metrics as concepts, futures as overlays, the agent commands `search` and `context`, and `migrate`. Live data connections, running processes and permissions are out of scope.
+2.0 replaces the single-file format with bundles, adds objects with fields, states and actions, rules and metrics as concepts, futures as overlays, the agent commands `search`, `context` and `impact`, an MCP server with proposals, build specs, types and evals for developers, and `migrate`. Live data connections, running processes and permissions are out of scope.
 
 ## Deferred
 
@@ -95,9 +101,6 @@ Left out for now. Add one only when real use shows it's needed.
 
 | Item | Why it's deferred |
 |---|---|
-| `ontokit mcp` (search, context and draft-only writes over MCP) | The CLI already serves every agent. An MCP server is worth it once agents in other tools need the bundle without a shell. |
-| Specs and acceptance tests generated from objects, actions and rules | Useful for agentic coding, but needs real use to settle the shape. The `context` output is the first step. |
-| Evals that measure an agent with and without the bundle | Worth building once there are real bundles to measure against. |
 | Drift checks against code or databases (`stored_in` refs that no longer exist) | Needs a connector per kind of system. |
 | Exports to RDF, OWL or BPMN | Nobody has asked yet. |
 | Imports across bundles | They need a resolver, and validate, diff and saves would all span bundles. |

@@ -115,17 +115,18 @@ class Reader:
             out.append(f"Don't call it {join(e['avoid'])}.")
         if e.get("states"):
             out.append(f"States: {', '.join(e['states'])}.")
+        unsure = lambda x: [x["status"]] if x.get("status", "confirmed") != "confirmed" else []
         for n, f in (e.get("fields") or {}).items():
             kind = ([f"refers to {'several ' if f.get('many') else ''}{self.name(f['object'])}"] if "object" in f else []) + \
                    ([f["type"]] if f.get("type") else []) + (["key"] if f.get("key") else []) + \
-                   ([f"set by {self.name(f['owner'])}"] if f.get("owner") else [])
+                   ([f"set by {self.name(f['owner'])}"] if f.get("owner") else []) + unsure(f)
             out.append(f"Field {n}" + (f" ({', '.join(kind)})" if kind else "") + (f": {sentence(f['description'])}" if f.get("description") else "."))
         for a in (e.get("actions") or {}).values():
             parts = ([f"by {join(map(self.name, a['by']))}"] if a.get("by") else []) + \
                     ([f"from {' or '.join(a['from'])}"] if a.get("from") else []) + ([f"to {a['to']}"] if a.get("to") else []) + \
                     ([f"needs approval from {self.name(a['approval'])}"] if a.get("approval") else []) + \
                     ([f"rules: {join(map(self.name, a['rules']))}"] if a.get("rules") else [])
-            out.append(f"Action {a['name']}" + (f": {', '.join(parts)}." if parts else ".") + (f" {sentence(a['description'])}" if a.get("description") else ""))
+            out.append(f"Action {a['name']}" + "".join(f" ({x})" for x in unsure(a)) + (f": {', '.join(parts)}." if parts else ".") + (f" {sentence(a['description'])}" if a.get("description") else ""))
         return out
 
     def about(self, i, under_process=False):
@@ -297,6 +298,18 @@ def search(doc, files, words):
             exact = " ".join(words) in {n.lower() for n in names}
             hits.append((not exact, not all(has(w, " ".join(names).lower()) for w in words), i))
     return [(i, doc["elements"][i]["type"], doc["elements"][i]["name"], files.get(i, "")) for *_, i in sorted(hits)]
+
+
+def lookup(doc, files, about):
+    """The ids among some ids and search words: each id itself, and the best three matches for the other words."""
+    ids = [w for w in about if w in doc["elements"]]
+    words = [w for w in about if w not in doc["elements"]]
+    if words:
+        hits = search(doc, files, words)
+        if not hits:
+            raise ValueError(f"nothing matches {' '.join(words)}; try `ontokit search` with fewer words")
+        ids += [i for i, *_ in hits[:3] if i not in ids]
+    return ids
 
 
 def context(doc, files, ids, depth=1):

@@ -1,0 +1,17 @@
+# Questions with verified answers, for `ontokit eval`. Write ones a new developer would get wrong by guessing.
+- question: A purchase order for $30,000 is in draft. Who approves it, and which policy says so?
+  answer: The procurement lead, because the procurement policy says purchase orders over $25,000 need the procurement lead's approval.
+- question: In our code, may I name the purchase order class Order?
+  answer: No. "Order" means a customer order in this business, so use purchase order or PO.
+- question: An invoice for a $10,000 PO is $80 over the PO and the receipt. Is it within tolerance to pay?
+  answer: No. The tolerance is 2% or $50, whichever is less, so the limit here is $50.
+- question: Can a purchase order still be cancelled once some of its goods have been received?
+  answer: No. A PO can only be cancelled while it is draft, approved, sent or confirmed, not when it is part-received.
+- question: When does a buyer ask a supplier to expedite a late PO, and is that written policy?
+  answer: When the promised date is more than 3 days late and stock of any of its SKUs will run out before it arrives. It is practice, not written policy.
+- question: Which system holds goods receipts, and which holds purchase orders?
+  answer: The warehouse management system (WMS) holds goods receipts, and the ERP holds purchase orders.
+- question: Who decides whether a short shipment is accepted or refused?
+  answer: It isn't known yet. It is an open question in the bundle.
+- question: In the planned exception agent future, who sends the chase email to the supplier?
+  answer: The buyer. The agent only drafts it, and a buyer approves every email before it is sent.

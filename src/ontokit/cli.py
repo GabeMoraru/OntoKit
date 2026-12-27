@@ -1,11 +1,13 @@
-"""Command line: ontokit validate | diff | read | context | search | view | migrate."""
+"""Command line: `ontokit --help` lists the commands."""
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from . import __version__
 from .core import compare, find_bundles, validate
 
+AGENT = 'claude -p --allowedTools "Bash(ontokit:*)"'
 NOT_A_BUNDLE = "no OntoKit bundle here: a bundle is a folder whose index.md front matter has `ontokit: 2`"
 
 
@@ -76,19 +78,52 @@ def cmd_search(args):
 
 
 def cmd_context(args):
-    from .read import context, load_valid, search
+    from .impact import impact
+    from .read import context, load_valid, lookup
     try:
         doc, files = load_valid(bundle(args.bundle), args.future)
+        ids = lookup(doc, files, args.about)
     except ValueError as e:
         return errors_out(e)
-    ids = [w for w in args.about if w in doc["elements"]]
-    words = [w for w in args.about if w not in doc["elements"]]
-    if words:
-        hits = search(doc, files, words)
-        if not hits:
-            return errors_out(f"nothing matches {' '.join(words)}; try `ontokit search` with fewer words")
-        ids += [i for i, *_ in hits[:3] if i not in ids]
-    print(context(doc, files, ids, args.depth), end="")
+    print({"context": context, "impact": impact}[args.command](doc, files, ids, args.depth), end="")
+    return 0
+
+
+def cmd_spec(args):
+    from .spec import spec
+    try:
+        print(spec(bundle(args.bundle), args.future), end="")
+    except ValueError as e:
+        return errors_out(e)
+    return 0
+
+
+def cmd_types(args):
+    from .read import load_valid
+    from .spec import types
+    try:
+        print(json.dumps(types(load_valid(bundle(args.bundle), args.future)[0]), indent=2, ensure_ascii=False))
+    except ValueError as e:
+        return errors_out(e)
+    return 0
+
+
+def cmd_eval(args):
+    from .evals import evaluate
+    try:
+        return evaluate(bundle(args.bundle), args.agent)
+    except ValueError as e:
+        return errors_out(e)
+
+
+def cmd_mcp(args):
+    try:
+        from .mcp import server
+    except ImportError as e:
+        if (e.name or "").split(".")[0] != "mcp":
+            raise
+        return errors_out('the MCP server needs an extra package: install OntoKit as "ontokit[mcp]"')
+    server(args.path).run("stdio")
     return 0
 
 
@@ -114,7 +149,7 @@ def cmd_migrate(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="ontokit", description="Tools for OntoKit bundles: folders of Markdown files that map how a business works.")
     parser.add_argument("--version", action="version", version=__version__)
-    sub = parser.add_subparsers(required=True)
+    sub = parser.add_subparsers(required=True, dest="command")
 
     def command(name, func, help, bundle_arg=True, future=True):
         p = sub.add_parser(name, help=help)
@@ -133,9 +168,19 @@ def main(argv=None):
     p = command("context", cmd_context, "print what an agent needs about some ids or words, and what is near them")
     p.add_argument("about", nargs="+", help="ids, or words to search for")
     p.add_argument("--depth", type=int, default=1, help="how many links away to list neighbours (default 1)")
+    p = command("impact", cmd_context, "print what depends on some ids or words, why, and who to tell")
+    p.add_argument("about", nargs="+", help="ids, or words to search for")
+    p.add_argument("--depth", type=int, default=2, help="how many steps to follow (default 2)")
     p = command("search", cmd_search, "find concepts and steps by name, synonym or text")
     p.add_argument("words", nargs="+")
     p.add_argument("--limit", type=int, default=20)
+    p = command("spec", cmd_spec, "print a build spec for a future: acceptance cases, rules and tool schemas", future=False)
+    p.add_argument("future")
+    command("types", cmd_types, "print JSON Schema for the bundle's objects, with their states and transitions")
+    p = command("eval", cmd_eval, "ask an agent the questions in evals/ with and without the bundle, and compare", future=False)
+    p.add_argument("--agent", default=AGENT, help="a command that reads a prompt on stdin and prints its answer (default: %(default)s)")
+    p = command("mcp", cmd_mcp, "run a local MCP server over stdio, for the bundles under a folder", False, False)
+    p.add_argument("path", nargs="?", default=".")
     p = command("view", cmd_view, "open a local viewer and editor for a bundle")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true", help="don't open a browser tab")

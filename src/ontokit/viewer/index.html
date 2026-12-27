@@ -1217,7 +1217,7 @@ function nodeForm(id) {
     <label class="f">Id<input class="f-input" value="${esc(id)}" disabled></label>
     ${field("name", e.name)}${step ? "" : field("type", e.type, "select", Object.keys(TYPES).filter(t => t !== "step").map(t => [t, t]))}${field("kind", e.kind)}
     ${field("status", e.status, "select", statusOptions)}
-    ${field(step ? "process" : "parent", e.parent, "select", [...(step ? [] : [["", "None"]]), ...Object.entries(S.doc.elements).filter(([i, x]) => i !== id && x.type === (step ? "process" : e.type)).map(([i, x]) => [i, x.name || i])])}
+    ${field(step ? "process" : "parent", e.parent, "select", [...(step ? [] : [["", "None"]]), ...Object.entries(S.doc.elements).filter(([i, x]) => i !== id && (step || e.type === "process" ? x.type === "process" : x.type !== "step")).map(([i, x]) => [i, x.name || i])])}
     ${field("description", e.description)}${field("source", e.source)}
     ${field("pain_points", e.pain_points, "textarea")}${field("opportunities", e.opportunities, "textarea")}
     <div class="actions"><button class="btn small primary" id="doneBtn">${icon("i-check")}Done</button></div>`;

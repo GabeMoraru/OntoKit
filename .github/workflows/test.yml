@@ -16,4 +16,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install ".[test]"
       - run: pytest -q
-      - run: ontokit validate examples/*/*.onto.yaml
+      - run: ontokit validate examples

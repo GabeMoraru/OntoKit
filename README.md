@@ -1,25 +1,31 @@
 # OntoKit
 
-A small, plain-text format for mapping how work actually gets done: the people, steps, systems, data, equipment, items and places involved, and how they connect. Teams use it to agree on the current process and the planned one before building automation or AI on top of it.
+A plain-text map of how a business works: its processes and steps, the roles and systems involved, the business objects they create and change, and the rules and measures that govern them. Stakeholders see it as a process diagram and confirm what's true; coding agents read it to learn the business's words, records and rules before they build.
 
-![The support triage example in the OntoKit viewer: the process runs across the top, and the people, systems, data and items it relies on sit in bands below, every link labelled](https://github.com/GabeMoraru/ontokit/raw/main/docs/viewer.png)
+![The inbound supply example in the OntoKit viewer: each process runs left to right in its own frame, and the roles, systems and objects it relies on sit in bands below, every link labelled](https://github.com/GabeMoraru/ontokit/raw/main/docs/viewer.png)
 
-An ontology is a YAML file (`*.onto.yaml`) that an LLM can write from a conversation and that people can read, review and edit. Each file holds one state, such as `current` or `future`, and comparing two files shows what changes.
+A map is a **bundle**: a folder of Markdown files, one per concept, with the facts in YAML front matter and longer text in the body. An LLM can write it from a conversation, people review it in a pull request, and an agent reads only the files it needs.
 
-```yaml
-ontology: 0.1
-name: Support ticket triage
-state: future
-elements:
-  triage:       { type: step, name: Triage ticket, kind: decision }
-  triage-agent: { type: system, name: Triage agent, kind: ai-agent }
+```markdown
+---
+type: object
+name: Purchase order
+synonyms: [PO]
+avoid: [order]
+states: [draft, approved, sent, confirmed, received, closed, cancelled]
+actions:
+  approve: { name: Approve PO, by: [buyer], from: [draft], to: approved, approval: procurement-lead, rules: [po-approval-limits] }
 links:
-  - { from: triage-agent, to: triage, type: performs }
+  - { to: erp, type: stored_in, ref: purchase order header and lines }
+status: confirmed
+source: Buyer walkthrough
+---
+In this business "order" means a customer order, so a purchase order is always "PO".
 ```
 
-It isn't an OWL or RDF ontology: it's a planning map, closer to a process diagram that also records where each fact came from and whether anyone has confirmed it. BPMN is built for running processes and is too heavy for an LLM to write from a conversation; a Mermaid diagram draws the flow but can't hold status, sources or data flow.
+Every fact records where it came from and whether anyone has confirmed it, so a guess never looks like a fact, to a stakeholder or to an agent. A future state is a folder of only the files that change, so comparing it with today shows exactly what a project would change.
 
-Everything runs on your machine. Nothing is uploaded, apart from what your AI agent sends to its own provider.
+It isn't an OWL or RDF ontology: it's a working map, closer to a process diagram plus a glossary and a rulebook. Everything runs on your machine. Nothing is uploaded, apart from what your AI agent sends to its own provider.
 
 ## Install
 
@@ -40,25 +46,25 @@ Everything runs on your machine. Nothing is uploaded, apart from what your AI ag
    | VS Code | Run **Chat: Install Plugin from Source** from the Command Palette and enter `https://github.com/GabeMoraru/ontokit` |
    | Cursor (now Grok Build), OpenCode, Windsurf and others | `npx skills add GabeMoraru/ontokit` |
 
-   **Any chatbot:** paste [`skills/ontokit/SKILL.md`](https://github.com/GabeMoraru/ontokit/blob/main/skills/ontokit/SKILL.md) and [`SCHEMA.md`](https://github.com/GabeMoraru/ontokit/blob/main/SCHEMA.md) into the chat, then say "Interview me about our refund process and write the map", or paste a transcript and say "Turn this into a map". Save the reply as `current.onto.yaml` and run `ontokit validate` on it.
+   **Any chatbot:** paste [`skills/ontokit/SKILL.md`](https://github.com/GabeMoraru/ontokit/blob/main/skills/ontokit/SKILL.md) and [`SCHEMA.md`](https://github.com/GabeMoraru/ontokit/blob/main/SCHEMA.md) into the chat, then say "Interview me about how we receive goods and write the bundle".
 
-## Use it
+## Map a business area
 
-**Start here:** build a map by talking, or from a transcript, notes or an SOP. In Claude Code:
+Build a bundle by talking, or from a transcript, notes or an SOP. In Claude Code:
 
 ```
-/ontokit:ontokit-interview our refund process
+/ontokit:ontokit-interview how we receive goods
 /ontokit:ontokit-ingest notes/kickoff-call.md
 ```
 
-In other agents, ask for the skill by name, such as "Use the ontokit-interview skill on our refund process". Use your agent's most capable model: small ones miss goals and rules.
+In other agents, ask for the skill by name, such as "Use the ontokit-interview skill on how we receive goods". Use your agent's most capable model: small ones miss rules and metrics.
 
 | Skill | What it does |
 |---|---|
-| `ontokit-ingest <file> [propose\|apply]` | Turns a transcript, notes or an SOP into the map |
-| `ontokit-interview` | Asks about gaps, or builds a map from scratch |
+| `ontokit-ingest <file> [propose\|apply]` | Turns a transcript, notes or an SOP into the bundle |
+| `ontokit-interview` | Asks about gaps, or builds a bundle from scratch |
 | `ontokit-review` | Walks through assumed facts so you can confirm them |
-| `ontokit-future` | Starts a future-state file from the current one |
+| `ontokit-future` | Plans a future state: what gets automated, replaced or removed |
 | `ontokit-report` | Summarizes pain points, automation candidates, risks and changes |
 
 Facts go in as confirmed, and real gaps stay as unknowns or open questions. There are two settings:
@@ -66,42 +72,47 @@ Facts go in as confirmed, and real gaps stay as unknowns or open questions. Ther
 - **`review_facts`** is `off` by default. Turn it `on` for work with a team or stakeholders, and new facts go in as *assumed* until someone confirms them with `ontokit-review`.
 - **Ingest mode** is `propose` by default: it shows the changes and waits for approval before writing. `apply` writes first, then shows what changed.
 
-In Claude Code, both are plugin settings under `/config`, and the plugin needs Claude Code 2.1.271 or later. In other agents, say it in the request, such as "review facts on".
+In Claude Code, both are plugin settings under `/config`. In other agents, say it in the request, such as "review facts on". The skills run `ontokit validate` after each change, and in Claude Code the plugin also checks every edit automatically, using `python3`.
 
-The skills run `ontokit validate` after each change. In Claude Code, the plugin also checks every edit automatically, using `python3`; where that command isn't on the PATH, as on some Windows setups, the skills' own check still runs.
+Give each bundle one owner who merges others' changes, and run `ontokit-review` after a merge, because two branches can merge cleanly in git and still contradict each other.
 
-Keep one map per process area, such as purchase-to-pay or support. Maps in one folder share ids, so the buyer or the ERP is the same element in procurement and inbound freight, and the skills never split or reorganize maps unless you ask. Give each map one owner who merges others' changes, and run `ontokit-review` after a merge, because two branches can merge cleanly in git and still contradict each other.
+**Sensitive sources.** Skills keep personal details of patients, customers and staff out of bundles, but the transcripts you ingest still contain them. Keep those source files out of shared repositories, and check that your agreement with your AI provider covers the data before you ingest it.
 
-**Sensitive sources.** Skills keep personal details of patients, customers and staff out of maps, but the transcripts you ingest still contain them. Keep those source files out of shared repositories, and check that your agreement with your AI provider covers the data before you ingest it.
+## Build software with it
+
+Keep the bundle in the repository it describes, and coding agents with the skills installed read it before they design or name anything. They can also be told to:
+
+```sh
+ontokit search inbound-supply "ship notice"       # which concepts a task is about
+ontokit context inbound-supply purchase-order     # one concept in full, its rules and metrics, open questions, and what's next to it
+ontokit context inbound-supply flag-late-po --future exception-agent
+```
+
+`context` prints a small, complete slice: the concept's fields, states and actions, the rules that apply with their quoted text, the metrics, the open questions and the concepts one link away. Agents name code after the bundle's objects, enforce its actions and rules, and ask where it is assumed or unknown instead of guessing.
 
 ## Command line
 
 ```sh
-ontokit validate "maps/*.onto.yaml"
-ontokit diff current.onto.yaml future.onto.yaml
-ontokit read maps/ > maps.md
-ontokit view current.onto.yaml
-ontokit view maps/
+ontokit validate examples/inbound-supply
+ontokit diff examples/inbound-supply exception-agent
+ontokit read examples/inbound-supply > inbound-supply.md
+ontokit view examples/inbound-supply
+ontokit migrate old-maps/ inbound-supply/
 ```
 
-To try the viewer without writing a map, download an example and open it:
+`validate` checks every file, every reference and each future, and lists what each future changes. Given a folder, it checks every bundle under it.
 
-```sh
-curl -LO https://raw.githubusercontent.com/GabeMoraru/ontokit/main/examples/support-triage/current.onto.yaml
-ontokit view current.onto.yaml
-```
+`read` prints the bundle as a plain-language Markdown document, for anyone who would rather read it than look at it: the metrics, each process step by step, then every object, role, system, piece of equipment and place with what it connects to, the rules, the notes, what isn't confirmed yet, and what each future changes. It uses fixed templates, not an LLM, so the same bundle always gives the same text.
 
-`validate` expands patterns like `*.onto.yaml` itself, so they work in PowerShell too. Given a folder or several files, it also checks that an id the maps share has the same type and name in each. `view` on a folder shows all its current maps as one read-only map, so you can follow a handoff from one area to the next. Switch to the future maps, or open one map to edit, from the menu on the map's name. The viewer's Read tab shows the same text as `read`.
+`view` opens a local page that draws the bundle as a map: each process left to right in its own frame, with what it relies on below. The key filters by type and status and highlights pain points, the Review tab lists every unconfirmed fact with a Confirm button, and Edit mode adds, links and deletes, with undo for every change. Saving writes each change to the file it belongs in, changing only the edited lines, and keeps node positions in `.layout.yaml`. The menu on the bundle's name opens a future, read-only, with what it adds and changes marked. If a file changes on disk, for example because an agent edited it, the page reloads, and it refuses to save over those changes.
 
-`read` prints a file or folder as a plain-language Markdown document, for anyone who would rather read the map than look at it: each process step by step, then every actor, system, data store and item with what it connects to, the notes, what isn't confirmed yet, and what a future file changes. It uses fixed templates, not an LLM, so the same map always gives the same text.
-
-`view` opens a local page that draws the map as a left-to-right flow. The key filters by type and status and highlights pain points, the Review tab lists every unconfirmed fact with a Confirm button, and Edit mode adds, links and deletes elements, with undo for every change. A future file marks what it adds and changes against its `based_on` file, and a second `view` takes the next free port, so the current and future maps can be open side by side. Saving changes only the edited lines of the same file, keeps its comments, and keeps node positions in `<name>.layout.yaml` next to it. If the file changes on disk, for example because Claude edited it, the page reloads it, and it refuses to save over those changes.
+`migrate` turns version 1 maps (`.onto.yaml`) into a bundle, with each future file as a future, and validates the result.
 
 ## Contents
 
-- [SCHEMA.md](https://github.com/GabeMoraru/ontokit/blob/main/SCHEMA.md): the format, element and link types, conventions and rules
-- [schema.json](https://github.com/GabeMoraru/ontokit/blob/main/schema.json): JSON Schema for validation and editor autocomplete
-- [examples/](https://github.com/GabeMoraru/ontokit/blob/main/examples): current and future pairs for one online store's order fulfillment and support triage
+- [SCHEMA.md](https://github.com/GabeMoraru/ontokit/blob/main/SCHEMA.md): the format, concept and link types, conventions and rules
+- [schema.json](https://github.com/GabeMoraru/ontokit/blob/main/schema.json): JSON Schema for validation
+- [examples/inbound-supply/](https://github.com/GabeMoraru/ontokit/blob/main/examples/inbound-supply): a fictional distributor's inbound supply, with a future where an AI agent chases late POs
 - [SPEC.md](https://github.com/GabeMoraru/ontokit/blob/main/SPEC.md): design and decisions
 
 ## Development

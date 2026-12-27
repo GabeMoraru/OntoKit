@@ -1,11 +1,8 @@
-"""Local viewer and editor: `ontokit view file.onto.yaml`, or `ontokit view folder` for every map in a folder:
-a read-only combined map of each state, and each map to edit, checked against the others.
+"""Local viewer and editor: `ontokit view bundle`, or `--future name` for one of its futures, read-only.
 
-Serves one page on 127.0.0.1. Saving changes only what was edited in the YAML
-file, keeping its comments and layout, and keeps node positions in a separate
-<name>.layout.yaml file next to it.
+Serves one page on 127.0.0.1. The page edits the bundle as one graph; saving writes each change back to the
+concept file it belongs in, keeping the rest of that file's text, and keeps node positions in .layout.yaml.
 """
-import datetime
 import difflib
 import io
 import json
@@ -18,48 +15,38 @@ from urllib.parse import parse_qs, urlsplit
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from ..core import ENDPOINTS, changes, check, combine, load, shared
-from ..read import read, read_file
+from ..core import ENDPOINTS, FOLDERS, _plain as plain, _schema_errors, changes, check, compile, futures, link_key, load, read_md, split
+from ..migrate import dump
+from ..read import read
 
 HERE = Path(__file__).parent
 RULES = {t: [sorted(a) if a else None, sorted(b) if b else None] for t, (a, b) in ENDPOINTS.items()}
 STATIC = {"/": ("index.html", "text/html")} | {
     f"/{name}": (name, "text/javascript") for name in ("cytoscape.min.js", "dagre.min.js")
 }
+OFF_MAP = ("rule", "metric")  # shown as notes beside the map, and edited in their files
 
 
-def layout_path(path):
-    return path.with_name(path.name.replace(".onto.yaml", "") + ".layout.yaml")
-
-
-def mtime_of(path):
-    """The file's modified time as a string: nanoseconds overflow JavaScript numbers. Empty while the file is away."""
-    try:
-        return str(path.stat().st_mtime_ns)
-    except OSError:
-        return ""
-
-
-def plain(x):
-    """A round-trip YAML node as plain Python, with dates as YYYY-MM-DD strings, matching core.load."""
-    if isinstance(x, dict):
-        return {k: plain(v) for k, v in x.items()}
-    if isinstance(x, list):
-        return [plain(v) for v in x]
-    if isinstance(x, datetime.date):
-        return x.isoformat()[:10]
-    return x
+def mtime_of(root):
+    """Every Markdown file's modified time, as one string: it changes when any file is edited, added or removed."""
+    out = []
+    for p in sorted(Path(root).rglob("*.md")):
+        try:
+            out.append(f"{p.relative_to(root).as_posix()}:{p.stat().st_mtime_ns}")
+        except OSError:  # removed while listing
+            pass
+    return ",".join(out)
 
 
 def to_node(value, flow=False):
-    """Plain Python as a round-trip node."""
+    """Plain Python as a round-trip node, with each link and property map on one line, as `ontokit migrate` writes them."""
     if isinstance(value, dict):
-        node = CommentedMap((k, to_node(v)) for k, v in value.items())
+        node = CommentedMap((k, to_node(v, k in ("links", "properties"))) for k, v in value.items())
         if flow:
             node.fa.set_flow_style()
         return node
     if isinstance(value, list):
-        return CommentedSeq(to_node(v) for v in value)
+        return CommentedSeq(to_node(v, flow) for v in value)
     return value
 
 
@@ -108,156 +95,154 @@ def keep_lines(old_text, new_text):
     return "\n".join(out) + "\n"
 
 
-def write_changes(path, doc):
-    """Write `doc` to `path`, changing only what differs. Returns False when nothing changed.
-    Raises ValueError, and writes nothing, if the new text wouldn't read back as `doc`."""
+def file_text(path, fm, body):
+    """A Markdown file's text with this front matter and body, changing only what differs from the file there now."""
+    if not path.exists():
+        return dump(fm, body)
     rt = YAML()
     rt.preserve_quotes = True
     rt.width = 4096
     rt.indent(mapping=2, sequence=4, offset=2)
     text = path.read_text(encoding="utf-8")
-    tree = rt.load(text)
-    if plain(tree) == doc:
-        return False
-    merge(tree, doc)
-    out = io.StringIO()
-    rt.dump(tree, out)
-    new_text = keep_lines(text, out.getvalue())
-    if plain(rt.load(new_text)) != doc:  # such as an edit to a list that two elements share through a YAML anchor
-        raise ValueError(f"this edit can't be written to {path.name} without changing something else in it; edit the file itself")
-    path.write_text(new_text, encoding="utf-8", newline="")
-    return True
+    head, rest = split(text)
+    tree = rt.load(head) if head.strip() else None
+    if not isinstance(tree, dict):
+        return dump(fm, body)
+    if plain(tree) != fm:
+        merge(tree, fm)
+        out = io.StringIO()
+        rt.dump(tree, out)
+        head = keep_lines(head, out.getvalue())
+    if rest.strip() != body:
+        rest = f"{body}\n" if body else ""
+    return f"---\n{head}---\n{rest}"
 
 
-def write_layout(path, layout):
+def page_doc(doc):
+    """The graph as the page draws it: rules and metrics leave the map and become its notes and goals."""
+    els = doc["elements"]
+    off = {id for id, e in els.items() if e["type"] in OFF_MAP}
+    pick = lambda t: [(id, e) for id, e in els.items() if e["type"] == t]
+    return {**doc, "elements": {id: e for id, e in els.items() if id not in off},
+            "links": [l for l in doc["links"] if l["from"] not in off and l["to"] not in off],
+            "rules": [{"id": id, "name": e["name"], "text": e["name"] + (f": {e['quote']}" if e.get("quote") else ""),
+                       "applies_to": e.get("applies_to", [])} for id, e in pick("rule")],
+            "goals": [{"id": id, "name": e["name"], "text": e["name"], **({"metric": e["measure"]} if "measure" in e else {}),
+                       **{k: e[k] for k in ("baseline", "target") if k in e}} for id, e in pick("metric")]}
+
+
+def bundle_files(root, page):
+    """The bundle's files for the page's edited graph: ({id: (path, front matter, body)}, (index front matter, body),
+    the files the bundle has now, errors).
+    A link stays in the file it is written in; a new one goes on its `from` end, or on the step it performs."""
+    doc, errors, files, homes = load(root)
+    if doc is None:
+        raise ValueError("the bundle's files can't be read right now, so saving would overwrite them: " + "; ".join(errors[:3]))
+    gone = set(doc["elements"]) - set(page["elements"])
+    off = {id: e for id, e in doc["elements"].items() if e["type"] in OFF_MAP}
+    for e in off.values():  # a rule or metric no longer applies to what the page deleted
+        if gone & set(e.get("applies_to", [])):
+            e["applies_to"] = [i for i in e["applies_to"] if i not in gone]
+            if not e["applies_to"]:
+                del e["applies_to"]
+    els = {**page["elements"], **off}
+    links = page["links"] + [l for l in doc["links"] if l["from"] in off or l["to"] in off]
+    out, slots = {}, {}
+    for id, el in els.items():  # ids become file names, so check them before anything is written
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", id) or el.get("type") not in (*FOLDERS, "step"):
+            raise ValueError(f"'{id}' needs an id of lowercase letters, digits and hyphens, and a type from SCHEMA.md")
+    for id, el in els.items():
+        if el["type"] != "step":
+            rel = files[id] if Path(files.get(id, "")).stem == id else f"{FOLDERS[el['type']]}/{id}.md"
+            out[id] = (rel, {k: v for k, v in el.items() if k != "body"}, el.get("body", ""))
+            slots[id] = out[id][1]
+    for id, el in els.items():
+        if el["type"] == "step":
+            parent = out.get(el.get("parent"))
+            if not parent or parent[1]["type"] != "process":
+                raise ValueError(f"“{el['name']}” is a step, so it must be part of a process: choose one as its parent")
+            slots[id] = parent[1].setdefault("steps", {})[id] = {k: v for k, v in el.items() if k not in ("type", "parent")}
+    for link in links:
+        home = homes.get(link_key(link))
+        if home not in (link["from"], link["to"]):
+            home = link["to"] if link["type"] == "performs" else link["from"]
+        if home not in slots:
+            raise ValueError(f"a {link['type']} link joins '{link['from']}' to '{link['to']}', and one of them isn't on the map")
+        entry = {**({"to": link["to"]} if home == link["from"] else {"from": link["from"]}),
+                 **{k: v for k, v in link.items() if k not in ("from", "to")}}
+        if "status" in entry and entry["status"] == slots[home].get("status"):  # a link has the status of what it's written on
+            del entry["status"]
+        slots[home].setdefault("links", []).append(entry)
+    head, about = read_md(root / "index.md")
+    head.update({k: page[k] for k in ("name", "description", "assumptions", "open_questions") if page.get(k)})
+    for k in ("description", "assumptions", "open_questions"):
+        if not page.get(k):
+            head.pop(k, None)
+    errors = _schema_errors(head, "index.md", "index") + [e for rel, fm, _ in out.values() for e in _schema_errors(fm, rel)]
+    if not errors:
+        concepts = {id: (rel, fm, body) for id, (rel, fm, body) in out.items()}
+        new, new_files, _, errors = compile(concepts, head)
+        errors += check(new, new_files)
+    return out, (head, about), files, errors
+
+
+def save(root, page):
+    """Write the page's graph to the bundle. Returns (files written, files removed). Raises ValueError, writing nothing."""
+    out, (head, about), files, errors = bundle_files(root, page)
+    if errors:
+        raise ValueError(*errors)
+    texts = {"index.md": (file_text(root / "index.md", head, about), head, about)}
+    texts |= {rel: (file_text(root / rel, fm, body), fm, body) for rel, fm, body in out.values()}
+    for rel, (text, fm, body) in texts.items():
+        h, b = split(text)
+        if plain(YAML(typ="safe", pure=True).load(h)) != fm or b.strip() != body:  # such as a YAML anchor two places share
+            raise ValueError(f"this edit can't be written to {rel} without changing something else in it; edit the file itself")
+    written = []
+    for rel, (text, _, _) in texts.items():
+        p = root / rel
+        if not p.exists() or p.read_text(encoding="utf-8") != text:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8", newline="")
+            written.append(rel)
+    keep = set(texts)
+    removed = sorted(rel for id, rel in files.items() if Path(rel).stem == id and rel not in keep)
+    for rel in removed:
+        (root / rel).unlink(missing_ok=True)
+    return written, removed
+
+
+def read_layout(root):
+    try:
+        layout = YAML(typ="safe", pure=True).load((root / ".layout.yaml").read_text(encoding="utf-8"))
+    except Exception:  # missing or broken: the page lays the map out again
+        return {}
+    return layout if isinstance(layout, dict) else {}
+
+
+def write_layout(root, layout):
     out = io.StringIO()
     YAML(typ="safe", pure=True).dump(dict(sorted(layout.items())), out)
-    layout_path(path).write_text(out.getvalue(), encoding="utf-8", newline="")
+    (root / ".layout.yaml").write_text(out.getvalue(), encoding="utf-8", newline="")
 
 
-def changes_from_base(path, doc):
-    """What a valid future file changes against its based_on file, for the viewer, or None."""
-    try:
-        base = path.parent / doc["based_on"]["file"]
-        old = load(base)
-    except Exception:  # no based_on, or that file is missing or broken
-        return None
-    if check(old):
-        return None
-    was = {id: el["name"] for id, el in old["elements"].items() if id not in doc["elements"]}
-    return {**changes(old, doc), "file": base.name, "was": was}
+def view(root, future=None):
+    """The bundle, or one of its futures, for the page."""
+    out = {"file": root.name + (f"/futures/{future}" if future else ""), "mtime": mtime_of(root), "futures": futures(root),
+           "future": future, "readonly": future is not None}
+    doc, errors, _, _ = load(root, future)
+    if doc is None:  # often mid-edit: the page keeps its last good map and waits
+        return {**out, "unreadable": "\n".join(errors[:3])}
+    diff = None
+    if future:
+        cur, cur_errors, _, _ = load(root)
+        if cur is not None and not cur_errors:
+            diff = {**changes(cur, doc), "file": "the current state",
+                    "was": {id: e["name"] for id, e in cur["elements"].items() if id not in doc["elements"]}}
+    return {**out, "doc": page_doc(doc), "layout": read_layout(root), "errors": errors, "rules": RULES, "changes": diff}
 
 
-def unreadable(path):
-    """Why the file can't be read as an ontology right now, or None."""
-    try:
-        doc = load(path)
-        if not isinstance(doc, dict):
-            return "The file is empty or isn't a YAML map."
-        check(doc)
-    except Exception as e:  # broken YAML, moved away, cut off mid-character, or a key that isn't text
-        return str(e)
-
-
-def map_files(folder):
-    return sorted(p for p in folder.glob("**/*.onto.yaml") if not any(part.startswith(".") for part in p.relative_to(folder).parts))
-
-
-def maps(root):
-    """Every map under a folder, by its path there: (path, its content or None, why it can't be shown or None)."""
-    found = {}
-    for p in map_files(root):
-        problem = unreadable(p)
-        doc = None if problem else load(p)
-        if not problem and check(doc):
-            problem = "it has errors; open it to see them"
-        found[p.relative_to(root).as_posix()] = (p, doc, problem)
-    return found
-
-
-def catalog(found):
-    """The folder's maps for the page's area switcher."""
-    return [{"file": rel, "name": str(doc.get("name") or rel) if doc else rel, "state": doc.get("state") if doc else None,
-             "problem": problem} for rel, (_, doc, problem) in found.items()]
-
-
-def where(docs):
-    """Each id in these maps: the maps it's in, with the type, name and status each gives it."""
-    seen = {}
-    for rel, doc in docs.items():
-        for id, el in doc["elements"].items():
-            seen.setdefault(id, {})[rel] = {"type": el["type"], "name": el["name"], "status": el.get("status", "assumed")}
-    return seen
-
-
-def folder_map(root, state):
-    """The read-only combined map of one state's maps in a folder, for the page."""
-    found = maps(root)
-    docs = {rel: doc for rel, (_, doc, problem) in found.items() if not problem and doc["state"] == state}
-    seen = where(docs)
-    out = {"file": f"{root.name}/", "mtime": folder_mtime(root), "readonly": True, "state": state, "files": catalog(found), "where": seen,
-           "left_out": [rel for rel, (_, doc, problem) in found.items() if problem and (doc is None or doc.get("state") == state)]}
-    clashes = [id for id, copies in seen.items() if len({c["type"] for c in copies.values()}) > 1]
-    if clashes:  # combining them would hide the cause behind link errors
-        return {**out, "clashes": clashes}
-    doc, links = combine(docs, root.name, state), {}
-    for rel, d in docs.items():
-        for l in d.get("links", []):
-            links.setdefault("|".join((l["from"], l["to"], l["type"], l.get("label", ""))), []).append(rel)
-    return {**out, "doc": doc, "layout": {}, "errors": check(doc), "rules": RULES, "links_in": links, "changes": merged_changes(root, docs)}
-
-
-def merged_changes(root, docs):
-    """What each future map changes against its based_on file, as one set for the combined map."""
-    parts = [c for rel, d in docs.items() if (c := changes_from_base(root / rel, d))]
-    if not parts:
-        return None
-    out = {"file": "each area's current file"}
-    for c in parts:
-        for key, value in c.items():
-            if key != "file":
-                out[key] = {**out.get(key, {}), **value} if isinstance(value, dict) else out.get(key, []) + value
-    return out
-
-
-def against_siblings(found, rel, doc):
-    """This valid map against the folder's other valid maps of its state: (its type clashes, where each id it shares is)."""
-    docs = {rel: doc} | {r: d for r, (_, d, problem) in found.items() if r != rel and not problem and d["state"] == doc["state"]}
-    clashes = [e for e in shared(docs)[0] if f" in {rel} but " in e]  # this map comes first, so its clashes name it there
-    return clashes, {id: copies for id, copies in where(docs).items() if id in doc["elements"] and len(copies) > 1}
-
-
-def file_map(path, root=None):
-    """One map for the page to edit. Opened from a folder, it is also checked against the folder's other maps of its state."""
-    out = {"file": path.name, "mtime": mtime_of(path)}
-    if root:
-        found, rel = maps(root), path.relative_to(root).as_posix()
-        out.update(file=rel, files=catalog(found), where={})
-    problem = unreadable(path)
-    if problem:  # often mid-edit: the page keeps its last good map and waits
-        return {**out, "unreadable": problem}
-    doc, lp = load(path), layout_path(path)
-    try:
-        layout = load(lp) if lp.exists() else {}
-    except Exception:
-        layout = {}
-    errors = check(doc)
-    if root and not errors:
-        errors, out["where"] = against_siblings(found, rel, doc)
-    return {**out, "doc": doc, "layout": layout if isinstance(layout, dict) else {}, "errors": errors, "rules": RULES,
-            "changes": None if check(doc) else changes_from_base(path, doc)}
-
-
-def folder_mtime(folder):
-    return ",".join(f"{p.name}:{mtime_of(p)}" for p in map_files(folder))
-
-
-def serve(file, port=8765, open_browser=True, state="current"):
-    root = Path(file).resolve()
-    if not root.exists():
-        print(f"not found: {root}")
-        return 1
-    folder = root.is_dir()
+def serve(root, port=8765, open_browser=True, future=None):
+    root = Path(root).resolve()
 
     class Handler(BaseHTTPRequestHandler):
         def send(self, code, body, kind="application/json"):
@@ -269,7 +254,7 @@ def serve(file, port=8765, open_browser=True, state="current"):
             self.wfile.write(data)
 
         def wrong_host(self):
-            """Refuse other hostnames, so a site using DNS rebinding can't read or overwrite the map."""
+            """Refuse other hostnames, so a site using DNS rebinding can't read or overwrite the bundle."""
             port = self.server.server_port
             if self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}"):
                 return False
@@ -277,87 +262,71 @@ def serve(file, port=8765, open_browser=True, state="current"):
             return True
 
         def parse(self):
-            """The request's path and query, and the map file it is about: None for a folder's combined map."""
+            """The request's path and the future it is about, or None for the current state."""
             url = urlsplit(self.path)
-            query = {k: v[-1] for k, v in parse_qs(url.query).items()}
-            if not folder:
-                return url.path, query, root
-            files = {p.relative_to(root).as_posix(): p for p in map_files(root)}
-            if "file" in query and query["file"] not in files:
-                raise LookupError(query["file"])
-            return url.path, query, files.get(query.get("file"))
+            name = {k: v[-1] for k, v in parse_qs(url.query).items()}.get("future")
+            if name is not None and name not in futures(root):
+                raise LookupError(name)
+            return url.path, name
 
         def body(self):
             return json.loads(self.rfile.read(int(self.headers["Content-Length"])))
 
-        def do_GET(self):
+        def route(self):
             if self.wrong_host():
-                return
+                return None, None
             try:
-                route, query, path = self.parse()
+                return self.parse()
             except LookupError:
-                return self.send(404, {"error": "no such map in this folder"})
-            if route in STATIC:
-                name, kind = STATIC[route]
-                return self.send(200, (HERE / name).read_bytes(), kind)
-            if route == "/api/mtime":
-                return self.send(200, {"mtime": mtime_of(path) if path else folder_mtime(root)})
-            if route == "/api":
-                return self.send(200, file_map(path, root if folder else None) if path else folder_map(root, query.get("state", state)))
-            self.send(404, {"error": "not found"})
+                self.send(404, {"error": "this bundle has no such future"})
+                return None, None
+
+        def do_GET(self):
+            path, name = self.route()
+            if path in STATIC:
+                file, kind = STATIC[path]
+                return self.send(200, (HERE / file).read_bytes(), kind)
+            if path == "/api/mtime":
+                return self.send(200, {"mtime": mtime_of(root)})
+            if path == "/api":
+                return self.send(200, view(root, name))
+            if path is not None:
+                self.send(404, {"error": "not found"})
 
         def do_POST(self):
-            if self.wrong_host():
+            path, name = self.route()
+            if path is None:
                 return
-            try:
-                route, query, path = self.parse()
-            except LookupError:
-                return self.send(404, {"error": "no such map in this folder"})
-            if route != "/api/read":
+            if path != "/api/read":
                 return self.send(404, {"error": "not found"})
-            doc = self.body()["doc"]
             try:
-                if path is None:
-                    return self.send(200, {"markdown": read(root)})
-                if check(doc):
-                    raise ValueError("fix the problems listed in the side panel first")
-                self.send(200, {"markdown": "\n".join(read_file(path, doc)) + "\n"})
-            except ValueError as e:  # a map in the folder isn't valid
+                self.send(200, {"markdown": read(root, name)})
+            except ValueError as e:  # the bundle has errors
                 self.send(400, {"error": str(e)})
 
         def do_PUT(self):
-            if self.wrong_host():
-                return
-            try:
-                route, query, path = self.parse()
-            except LookupError:
-                return self.send(404, {"error": "no such map in this folder"})
-            if route != "/api":
-                return self.send(404, {"error": "not found"})
+            path, name = self.route()
             if path is None:
-                return self.send(405, {"errors": ["a combined map is read-only; open one area's map to edit it"]})
+                return
+            if path != "/api":
+                return self.send(404, {"error": "not found"})
+            if name is not None:
+                return self.send(405, {"errors": ["a future is read-only here; edit its files, or the current state"]})
             body = self.body()
-            if body["mtime"] != mtime_of(path):
-                return self.send(409, {"errors": [f"{path.name} changed on disk since you loaded it"]})
-            if unreadable(path):
-                return self.send(409, {"errors": [f"{path.name} can't be read right now, so saving would overwrite it"]})
-            errors, seen = check(body["doc"]), {}
-            if folder and not errors:  # an id this map shares must keep one type
-                errors, seen = against_siblings(maps(root), path.relative_to(root).as_posix(), body["doc"])
-            if errors:
-                return self.send(400, {"errors": errors})
+            if body["mtime"] != mtime_of(root):
+                return self.send(409, {"errors": [f"{root.name} changed on disk since you loaded it"]})
             try:
-                wrote = write_changes(path, body["doc"])
+                written, removed = save(root, body["doc"])
             except ValueError as e:
-                return self.send(400, {"errors": [str(e)]})
-            write_layout(path, body["layout"])
-            self.send(200, {"saved": path.name, "changed": wrote, "mtime": mtime_of(path), "where": seen,
-                            "changes": changes_from_base(path, body["doc"])})
+                return self.send(400, {"errors": list(e.args)})
+            write_layout(root, body["layout"])
+            self.send(200, {"saved": root.name, "changed": bool(written or removed), "written": written, "removed": removed,
+                            "mtime": mtime_of(root)})
 
         def log_message(self, *args):
             pass
 
-    for port in range(port, port + 10):  # the next port up when one is taken, such as by a second map
+    for port in range(port, port + 10):  # the next port up when one is taken, such as by a second bundle
         try:
             server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
             break
@@ -366,8 +335,8 @@ def serve(file, port=8765, open_browser=True, state="current"):
     else:
         print(f"ports up to {port} are in use; choose one with --port")
         return 1
-    url = f"http://127.0.0.1:{port}/" + (f"?state={state}" if folder and state != "current" else "")
-    print(f"Viewing {root.name}{'/, all areas, ' + state if folder else ''} at {url} (Ctrl+C to stop)")
+    url = f"http://127.0.0.1:{port}/" + (f"?future={future}" if future else "")
+    print(f"Viewing {root.name}{f', future {future}' if future else ''} at {url} (Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)
     try:

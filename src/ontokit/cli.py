@@ -1,60 +1,56 @@
-"""Command line: ontokit validate | diff | read | view."""
+"""Command line: ontokit validate | diff | read | context | search | view | migrate."""
 import argparse
-import glob
-import os
 import sys
+from pathlib import Path
 
 from . import __version__
-from .core import check, compare, load, shared, validate
+from .core import compare, find_bundles, validate
+
+NOT_A_BUNDLE = "no OntoKit bundle here: a bundle is a folder whose index.md front matter has `ontokit: 2`"
 
 
-def expand(patterns):
-    """Expand folders and glob patterns here, since PowerShell and cmd pass patterns through as typed."""
-    found = lambda p: (sorted(glob.glob(os.path.join(glob.escape(p), "**", "*.onto.yaml"), recursive=True)) if os.path.isdir(p)
-                       else [p] if os.path.exists(p) else sorted(glob.glob(p, recursive=True)))
-    return [p for pattern in patterns for p in (found(pattern) or [pattern])]
+def bundle(path):
+    """The bundle a path names: the folder itself, or the bundle a file inside it belongs to."""
+    from .core import bundle_of
+    found = bundle_of(path) if Path(path).exists() else None
+    if found is None:
+        hint = "; run `ontokit migrate` to turn a .onto.yaml map into one" if str(path).endswith(".onto.yaml") else ""
+        raise ValueError(f"{path}: {NOT_A_BUNDLE}{hint}")
+    return found
+
+
+def errors_out(e):
+    print("\n".join(f"error: {line}" for line in str(e).splitlines()), file=sys.stderr)
+    return 1
 
 
 def cmd_validate(args):
-    failed, docs = False, {}
-    for path in expand(args.files):
-        try:
-            if os.path.isdir(path):
-                raise ValueError("no .onto.yaml files in this folder")
-            errors, warnings, lines = validate(path)
-        except Exception as e:  # unreadable file or broken YAML
-            errors, warnings, lines = [str(e)], [], []
-        failed |= bool(errors)
-        if not errors:
-            docs[path] = load(path)
-        print(f"{path}: {'FAIL' if errors else 'ok'}")
-        for line in errors:
-            print(f"  error: {line}")
-        for line in lines:
-            print(f"  {line}")
-        for line in warnings:
-            print(f"  warning: {line}")
-    if len(docs) > 1:  # sibling files: an id they share must mean the same thing
-        errors, warnings = shared(docs)
-        failed |= bool(errors)
-        print(f"shared ids: {'FAIL' if errors else 'ok'}")
-        for line in [f"  error: {e}" for e in errors] + [f"  warning: {w}" for w in warnings]:
-            print(line)
+    failed = False
+    for path in args.paths:
+        roots = find_bundles(path) if Path(path).is_dir() else []
+        if not roots:
+            try:
+                roots = [bundle(path)]
+            except ValueError as e:
+                failed = True
+                print(f"{path}: FAIL\n  error: {str(e).split(': ', 1)[1]}")
+                continue
+        for root in roots:
+            errors, warnings, lines = validate(root)
+            failed |= bool(errors)
+            print(f"{root}: {'FAIL' if errors else 'ok'}")
+            for line in [f"error: {e}" for e in errors] + lines + [f"warning: {w}" for w in warnings]:
+                print(f"  {line}")
     return 1 if failed else 0
 
 
 def cmd_diff(args):
-    docs, errors = [], []
-    for path in (args.current, args.future):
-        try:
-            docs.append(load(path))
-            errors += [f"{path}: {e}" for e in check(docs[-1])]
-        except Exception as e:  # missing file or broken YAML
-            errors.append(f"{path}: {e}")
-    if errors:
-        print("\n".join(f"error: {e}" for e in errors))
-        return 1
-    lines, warnings = compare(*docs)
+    from .read import load_valid
+    try:
+        root = bundle(args.bundle)
+        lines, warnings = compare(load_valid(root)[0], load_valid(root, args.future)[0])
+    except ValueError as e:
+        return errors_out(e)
     print("\n".join(lines + [f"warning: {w}" for w in warnings]) or "no differences")
     return 0
 
@@ -62,43 +58,90 @@ def cmd_diff(args):
 def cmd_read(args):
     from .read import read
     try:
-        print(read(args.target), end="")
-    except Exception as e:  # invalid file, broken YAML or nothing to read
-        print("\n".join(f"error: {line}" for line in str(e).splitlines()), file=sys.stderr)
-        return 1
+        print(read(bundle(args.bundle), args.future), end="")
+    except ValueError as e:
+        return errors_out(e)
+    return 0
+
+
+def cmd_search(args):
+    from .read import load_valid, search
+    try:
+        doc, files = load_valid(bundle(args.bundle), args.future)
+    except ValueError as e:
+        return errors_out(e)
+    hits = search(doc, files, args.words)
+    print("\n".join(f"{i}\t{t}\t{name}\t{f}" for i, t, name, f in hits[:args.limit]) or "no matches")
+    return 0
+
+
+def cmd_context(args):
+    from .read import context, load_valid, search
+    try:
+        doc, files = load_valid(bundle(args.bundle), args.future)
+    except ValueError as e:
+        return errors_out(e)
+    ids = [w for w in args.about if w in doc["elements"]]
+    words = [w for w in args.about if w not in doc["elements"]]
+    if words:
+        hits = search(doc, files, words)
+        if not hits:
+            return errors_out(f"nothing matches {' '.join(words)}; try `ontokit search` with fewer words")
+        ids += [i for i, *_ in hits[:3] if i not in ids]
+    print(context(doc, files, ids, args.depth), end="")
     return 0
 
 
 def cmd_view(args):
     from .viewer import serve
-    return serve(args.file, args.port, not args.no_browser, args.state)
+    try:
+        root = bundle(args.bundle)
+    except ValueError as e:
+        return errors_out(e)
+    return serve(root, args.port, not args.no_browser, args.future)
+
+
+def cmd_migrate(args):
+    from .migrate import migrate
+    try:
+        notes = migrate(args.source, args.target)
+    except (ValueError, OSError) as e:
+        return errors_out(e)
+    print(f"wrote {args.target}" + "".join(f"\n  note: {n}" for n in notes))
+    return cmd_validate(argparse.Namespace(paths=[args.target]))
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="ontokit", description="Tools for .onto.yaml process maps.")
+    parser = argparse.ArgumentParser(prog="ontokit", description="Tools for OntoKit bundles: folders of Markdown files that map how a business works.")
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(required=True)
 
-    p = sub.add_parser("validate", help="check files; future files are compared with their based_on file, "
-                                        "and ids that files of the same state share must match")
-    p.add_argument("files", nargs="+")
-    p.set_defaults(func=cmd_validate)
+    def command(name, func, help, bundle_arg=True, future=True):
+        p = sub.add_parser(name, help=help)
+        if bundle_arg:
+            p.add_argument("bundle", help="the bundle's folder, or any file in it")
+        if future:
+            p.add_argument("--future", help="use this future instead of the current state")
+        p.set_defaults(func=func)
+        return p
 
-    p = sub.add_parser("diff", help="compare a current file with a future file")
-    p.add_argument("current")
+    p = command("validate", cmd_validate, "check bundles and their futures; a folder checks every bundle under it", False, False)
+    p.add_argument("paths", nargs="+")
+    p = command("diff", cmd_diff, "list what a future changes", future=False)
     p.add_argument("future")
-    p.set_defaults(func=cmd_diff)
-
-    p = sub.add_parser("read", help="print a plain-language read-out of a file or folder as Markdown")
-    p.add_argument("target")
-    p.set_defaults(func=cmd_read)
-
-    p = sub.add_parser("view", help="open a local viewer and editor for a file, or for every map in a folder")
-    p.add_argument("file")
-    p.add_argument("--state", default="current", help="for a folder: which state's maps to show combined first")
+    command("read", cmd_read, "print the bundle as plain-language Markdown, with what each future changes")
+    p = command("context", cmd_context, "print what an agent needs about some ids or words, and what is near them")
+    p.add_argument("about", nargs="+", help="ids, or words to search for")
+    p.add_argument("--depth", type=int, default=1, help="how many links away to list neighbours (default 1)")
+    p = command("search", cmd_search, "find concepts and steps by name, synonym or text")
+    p.add_argument("words", nargs="+")
+    p.add_argument("--limit", type=int, default=20)
+    p = command("view", cmd_view, "open a local viewer and editor for a bundle")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
-    p.set_defaults(func=cmd_view)
+    p = command("migrate", cmd_migrate, "turn OntoKit 1 maps (.onto.yaml) into a new bundle", False, False)
+    p.add_argument("source", help="a .onto.yaml file, or a folder of them")
+    p.add_argument("target", help="an empty or new folder for the bundle")
 
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):  # a Windows pipe uses the system code page, which can't print every name
